@@ -7,7 +7,7 @@
 <meta name="description" content="殴打犬绒Mofu 像素拳击。控制红方 rrm，打败电脑拳手 犬绒Mofu。支持鼠标、键盘和触屏游玩。">
 <link rel="icon" href="data:,">
 <title>殴打犬绒Mofu</title>
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 <main id="cabinet">
@@ -23,7 +23,10 @@
   </header>
   <section id="arena" aria-label="单人拳击擂台">
     <canvas id="fight" width="544" height="288" aria-label="你控制红方 rrm，对战电脑蓝方 犬绒Mofu。每回合60秒，三局两胜。"></canvas>
-    <div id="resultText" hidden></div>
+    <dialog id="result" aria-labelledby="resultText">
+      <div id="resultText"></div>
+      <button id="again" class="gold" autofocus></button>
+    </dialog>
     <div id="actions">
       <button id="start" class="gold"><i></i><span>开始对战</span><svg viewBox="0 0 14 10"><path d="M12 0h2v7H4v2H2V7H0V5h2V3h2v2h8z"/></svg></button>
       <button id="restart" hidden>重新开局</button>
@@ -41,7 +44,7 @@
 </main>
 <script src="art.js?v=3"></script>
 <script src="fighters.js?v=7"></script>
-<script src="hud.js?v=3"></script>
-<script src="game.js?v=6"></script>
+<script src="hud.js?v=8"></script>
+<script src="game.js?v=8"></script>
 </body>
 </html>

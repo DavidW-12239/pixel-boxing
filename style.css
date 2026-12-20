@@ -21,9 +21,9 @@ nav svg{width:1.8cqw;fill:currentColor}
 #fight{width:100%}
 #actions{position:absolute;left:0;right:0;top:88%;transform:translateY(-50%);gap:1.7cqw;justify-content:center}
 #actions button{height:5.3cqw;padding:0 2cqw;font-size:2.03cqw;font-weight:900;letter-spacing:.14cqw}
-#actions .gold{color:#25152b;background:linear-gradient(#fff6aa 0 9%,#ffde50 9% 55%,#ffca34 55% 86%,#e47a21 86%);border:.34cqw solid #21152c;box-shadow:0 .35cqw #100e24, inset .25cqw 0 #ffec84,inset -.25cqw 0 #ee9b24;border-radius:.48cqw;padding-bottom:.32cqw;gap:1.13cqw;text-shadow:0 .12cqw #ffeb85}
-#actions .gold:hover{filter:brightness(1.1);transform:translateY(-.12cqw)}
-#actions .gold:active{transform:translateY(.25cqw)}
+.gold{color:#25152b;background:linear-gradient(#fff6aa 0 9%,#ffde50 9% 55%,#ffca34 55% 86%,#e47a21 86%);border:.34cqw solid #21152c;box-shadow:0 .35cqw #100e24, inset .25cqw 0 #ffec84,inset -.25cqw 0 #ee9b24;border-radius:.48cqw;padding-bottom:.32cqw;gap:1.13cqw;text-shadow:0 .12cqw #ffeb85}
+.gold:hover{filter:brightness(1.1);transform:translateY(-.12cqw)}
+.gold:active{transform:translateY(.25cqw)}
 .gold i{width:1.45cqw;height:1.85cqw;background:#26172d;clip-path:polygon(0 0,25% 0,25% 12%,50% 12%,50% 25%,75% 25%,75% 37%,100% 37%,100% 63%,75% 63%,75% 75%,50% 75%,50% 88%,25% 88%,25% 100%,0 100%)}
 .gold svg{width:1.86cqw;fill:#754117}
 footer{height:6.4cqw;justify-content:center;gap:2.75cqw;color:#d3d3e9;font-size:1.32cqw;padding-top:.65cqw}
@@ -70,14 +70,8 @@ nav button:disabled{opacity:.45;cursor:default}
 body.finished{background:black}
 .finished header,.finished footer{visibility:hidden}
 .finished #arena{border-color:#000;box-shadow:none;background:#000}
-#resultText{position:absolute;top:42%;left:0;right:0;transform:translateY(-50%);text-align:center;font-size:3.55cqw;font-weight:900;color:white;letter-spacing:.13cqw}
-.finished #actions{top:63%}
-.finished #start i,.finished #start svg{display:none}
-.finished #start{padding-inline:3cqw}
-@media(max-width:650px) and (orientation:portrait){
-  .finished #cabinet{display:grid;align-items:center;height:100dvh}
-  .finished header,.finished footer{display:none}
-  #resultText{font-size:4.8cqw}
-  .finished #actions{top:76%}
-  .finished #start{font-size:5cqw;height:12cqw}
-}
+#result{background:black;border:0;color:white;padding:1rem;text-align:center;max-width:100vw;overflow:visible}
+#result::backdrop{background:black}
+#resultText{font-size:clamp(16px,min(3.5vw,5.4dvh),64px);letter-spacing:.04em;font-weight:900}
+#again{margin:clamp(22px,6dvh,72px) auto 0;padding:0 1.6em .12em;height:2.55em;font-size:clamp(18px,min(2.1vw,3.2dvh),38px);font-weight:900;letter-spacing:.08em}
+#again:focus-visible{outline:2px solid white;outline-offset:4px}

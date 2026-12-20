@@ -34,13 +34,13 @@ function bell(){
 }
 function boxer(id,wins=0){
   return {id,wins,x:id?391:153,v:0,walk:0,dir:id?-1:1,hp:100,trail:100,energy:100,
-    charge:0,brace:0,tuck:0,stunTime:0,bigHit:false,stun:0,slip:0,slipWait:0,regen:0,push:0,block:false,move:null,combo:0,comboTime:0,fall:0,low:0};
+    charge:0,brace:0,tuck:0,stunTime:0,bigHit:false,stun:0,slip:0,slipWait:0,regen:0,push:0,block:false,guardAge:0,move:null,combo:0,comboTime:0,fall:0,low:0};
 }
 function resetRound(fresh){
   round=fresh?1:round+1;
   timer=60;freeze=shake=0;win=null;effects=[];
   red=boxer(0,fresh?0:red.wins);blue=boxer(1,fresh?0:blue.wins);
-  brain={wait:.2,walk:0,guard:0,rest:0,seen:null,counter:0,pursue:0,follow:0,anticipate:0,guardTime:0,replyWindow:0,replies:0,probeCount:0,last:null,repeat:0};
+  brain={wait:.2,walk:0,guard:0,rest:0,seen:null,counter:0,pursue:0,follow:0,anticipate:0,replyWindow:0,replies:0,bait:0,probeCount:0,last:null,repeat:0};
   buffer=null;
 }
 function change(next){
@@ -48,18 +48,21 @@ function change(next){
   if(next==='end')clearKeys();
   const text={ready:'开始对战',intro:'第 '+round+' 回合',fight:'对战中',end:win===null?'平局':win===red?'红方胜':'蓝方胜',result:win===red?'你赢了，要再打一次吗？':'你被犬绒Mofu打败了，你才是沙包'};
   $('message').textContent=text[next];
-  if(next==='result')$('resultText').textContent=text[next];
+  if(next==='result'){
+    $('resultText').textContent=text[next];
+    $('again').textContent=win===red?'再打一次':'再试一次';
+    $('result').showModal();
+  }else if($('result').open)$('result').close();
   controls();
 }
 function controls(){
   const finished=stage==='result';
   document.body.classList.toggle('finished',finished);
-  $('resultText').hidden=!finished;
-  $('actions').hidden=!paused&&stage!=='ready'&&stage!=='result';
-  $('start').querySelector('span').textContent=finished?'再试一次':paused?'继续游戏':'开始对战';
+  $('actions').hidden=!paused&&stage!=='ready';
+  $('start').querySelector('span').textContent=paused?'继续游戏':'开始对战';
   $('restart').hidden=!paused||stage==='ready';
   $('pauseIcon').setAttribute('d',paused?'M4 2v16h3v-2h3v-2h3v-2h3V8h-3V6h-3V4H7V2z':'M4 3h4v14H4zm8 0h4v14h-4z');
-  $('pause').disabled=stage==='result';
+  $('pause').disabled=finished||decided();
   $('pause').title=(paused?'继续':'暂停')+' (Esc)';
   $('pause').ariaLabel=paused?'继续':'暂停';
 }
@@ -76,8 +79,9 @@ function clearKeys(){
   mouseGuard=false;cancelCharge();
   for(let b of bindings.values())b.classList.remove('held');
 }
+function decided(){return stage==='end'&&win?.wins>=2}
 function togglePause(){
-  if(stage==='result')return;
+  if(stage==='result'||decided())return;
   clearKeys();paused=!paused;controls();wakeAudio();
   tone(paused?540:270,paused?270:540,.12,.05);
 }
@@ -100,6 +104,8 @@ document.addEventListener('fullscreenchange',()=>{
 });
 $('sound').onclick=toggleSound;$('screen').onclick=toggleScreen;
 $('pause').onclick=togglePause;$('start').onclick=mainAction;$('restart').onclick=begin;
+$('again').onclick=begin;
+$('result').oncancel=e=>e.preventDefault();
 function press(key){
   if(key==='KeyR'){begin();return}
   if(key==='Space')cancelCharge();
@@ -154,6 +160,7 @@ screenCanvas.addEventListener('contextmenu',e=>e.preventDefault());
 const shortcuts={KeyM:toggleSound,KeyF:toggleScreen,Escape:togglePause,KeyP:togglePause,Enter:mainAction};
 const mapKey=key=>({ArrowLeft:'KeyA',ArrowRight:'KeyD'})[key]||key;
 window.addEventListener('keydown',e=>{
+  if(stage==='result'&&e.code==='Space')return;
   const k=mapKey(e.code);
   if(e.altKey||e.metaKey||e.ctrlKey||(!bindings.has(k)&&!shortcuts[k]))return;
   if(k==='Enter'&&e.target.tagName==='BUTTON'&&e.target.matches(':focus-visible')&&e.target!==$('start'))return;
@@ -209,7 +216,6 @@ function playerInput(dt){
 // React to completed punches and visible wind-ups, never to mouse/keyboard events.
 function cpu(dt){
   const f=blue,gap=f.x-red.x,d=brain;
-  d.guardTime=red.block?d.guardTime+dt:0;
   if(d.replyWindow>0){
     d.replyWindow-=dt;
     // Only learn from a punch that has already been thrown after a block.
@@ -218,27 +224,36 @@ function cpu(dt){
       d.replyWindow=0;
     }else if(d.replyWindow<=0)d.replies=Math.max(0,d.replies-1);
   }
-  const patient=d.guardTime>.32||d.replies>=2;
+  const patient=red.guardAge>.32||d.replies>=2;
   for(const key of ['wait','guard','rest','counter','pursue','follow','anticipate'])d[key]-=dt;
   f.block=false;
   if(!free(f))return 0;
-  const tired=red.energy<17;
+  const tired=red.energy<18;
   const jabHabit=d.repeat>=2&&d.last===false;
   if(d.counter>0&&gap<95&&f.energy>=11){
     if(act(f,'KeyJ')){
       f.move.wind=.12;f.move.counter=true;f.move.back=.12;
-      d.counter=0;d.wait=.48;d.rest=.76;d.guard=0;
+      d.counter=d.bait=0;d.wait=.31;d.rest=.41;d.guard=0;
       return 0;
     }
   }
+  // After seeing repeated jabs, sometimes show an opening, then close
+  // it on a fixed beat. A delayed punch can still catch the recovery.
+  if(d.bait>0&&d.guard<=0){
+    d.bait-=dt;
+    if(d.bait<=0){
+      d.guard=.21;
+      d.wait=.23;
+    }else return 0;
+  }
   // Vary the answer to a visible wind-up. A slip commits to a short pursuit.
-  if(red.move?.heavy&&!red.move.spent&&red.move.elapsed>.17&&d.seen!==red.move&&gap<115){
+  if(red.move?.heavy&&!red.move.spent&&red.move.elapsed>.185&&d.seen!==red.move&&gap<115){
     d.seen=red.move;
     const roll=Math.random();
-    if(roll<.18&&f.energy>=33&&act(f,'Space')){
+    if(roll<.22&&f.energy>=36&&act(f,'Space')){
       d.pursue=.65;d.guard=0;return 0;
     }
-    if(roll<(d.last&&d.repeat>=2 ? .69 : .54)&&f.energy>=16)d.guard=.29;
+    if(roll<(d.last&&d.repeat>=2 ? .94 : .82)&&f.energy>=16)d.guard=.29;
   }
   if(d.pursue>0&&d.guard<=0&&f.energy>=11){
     if(gap>93)return -1;
@@ -251,34 +266,47 @@ function cpu(dt){
     act(f,'KeyJ');f.move.followUp=true;d.wait=.46;d.rest=.66;
     return 0;
   }
+  // Read the rhythm of repeated jabs while closing distance.
+  if(!tired&&jabHabit&&gap<108&&d.wait<=0&&d.guard<=0&&f.energy>=18&&Math.random()<.38){
+    if(!patient&&Math.random()<.6){d.bait=.075;return 0}
+    d.guard=.20+Math.random()*.20;
+    d.wait=d.guard+.04;
+    d.walk=gap>84?-1:0;
+  }
   // Guard the expected return punch after a missed or blocked combination.
   if(d.anticipate>0&&gap<110&&f.energy>=9)d.guard=Math.max(d.guard,d.anticipate);
   if(d.wait<=0){
-    d.wait=.105+Math.random()*.105;
+    d.wait=.07+Math.random()*.08;
     d.walk=0;
-    if(f.energy<11){d.rest=.25;d.guard=0}
-    else if(patient&&f.energy<37&&gap<105){d.rest=.17}
-    if(d.rest>0)d.walk=gap<104&&f.energy<(patient?32:15)&&f.x<463?1:0;
+    if(f.energy<11){d.rest=.23;d.guard=0}
+    else if(!tired&&f.energy<34&&gap<105){d.rest=.2}
+    if(d.rest>0)d.walk=gap<115&&f.energy<34&&f.x<463?1:0;
     else if(gap>93)d.walk=-1;
     else if(d.guard<=0){
       const roll=Math.random();
-      const probeChance=patient ? (d.replies>=2 ? .56 : .4) : jabHabit ? .13 : .04;
-      if(f.energy>=24&&d.probeCount<3&&roll<probeChance){
+      const probeChance=tired ? .10 : patient ? (d.replies>=2 ? .64 : .42) : jabHabit ? .40 : .19;
+      if(f.energy>=24&&d.probeCount<4&&roll<probeChance){
         // Commit to a compact jab and its exit before seeing the reply.
         act(f,'KeyJ');
         f.move.probe=Math.random()<.77?'cover':'slip';
         f.move.back=.068;
         d.probeCount++;
-        d.wait=.35;d.rest=.5;
+        d.wait=.25;d.rest=.37;
       }else if(jabHabit&&tired&&roll<.68){
         if(act(f,'KeyJ')){d.wait=.46;d.rest=.5}
       }else if(roll<(jabHabit ? .18 : .16)){d.guard=.23;d.wait=.23}
       else if(roll<(jabHabit ? .29 : .27)&&f.x<455){d.walk=1;d.wait=.20}
       else{
-        const power=f.energy>=26&&(Math.random()<(jabHabit ? .38 : .41)||red.block&&roll>.72||gap>91);
+        const power=f.energy>=26&&(Math.random()<(jabHabit ? .12 : .28)||guardTired(red)||tired&&red.block);
         d.probeCount=0;
         if(act(f,power?'KeyK':'KeyJ')){
-          d.rest=(power ? .83 : .46)+Math.random()*.30;
+          if(!power)f.move.wind=.135+Math.random()*.035;
+          else if(patient&&f.energy>=10&&Math.random()<.48){
+            // When leaning on a prolonged guard, plan a shorter exit.
+            // A dodged heavy still has its full recovery.
+            f.move.coverOnBlock=true;
+          }
+          d.rest=(power ? .75 : .39)+Math.random()*.18;
           d.wait=d.rest-.16;
         }
       }
@@ -290,7 +318,10 @@ function cpu(dt){
 function updateBoxer(f,dir,dt){
   for(let k of ['stun','brace','slip','slipWait','regen','comboTime','low'])f[k]=Math.max(0,f[k]-dt);
   if(!f.comboTime)f.combo=0;
-  if(!f.regen&&!f.move)f.energy=Math.min(100,f.energy+dt*(f.block?17:28));
+  // Briefly dropping the guard does not clear the fatigue of holding it.
+  f.guardAge=clamp(f.guardAge+dt*(f.block?1:-1.5),0,1);
+  const recovery=!f.block?28:guardTired(f)?4:17;
+  if(!f.regen&&!f.move)f.energy=Math.min(100,f.energy+dt*recovery);
   f.v=free(f)?dir*(f.block?41:f.id?85:118):0;
   if(f.v)f.walk+=dt*16;
   if(f.slip>.12)f.v=-f.dir*146;
@@ -332,12 +363,18 @@ function sparks(x,y,blocked,power){
   }
   effects.push({type:'burst',x,y,power,blocked,age:0,life:.082});
 }
+function guardTired(f){return f.guardAge>.55}
+function guardCost(f,heavy){
+  if(guardTired(f))return heavy?24:10;
+  return heavy?16:6;
+}
 function connect(attacker,defender){
   const m=attacker.move;
   if(!m||m.spent)return;
   const gap=blue.x-red.x;
   // Stop on the outside of raised gloves, not at the defender's face.
-  m.guarded=defender.block&&defender.energy>=(m.heavy?16:6);
+  const cost=guardCost(defender,m.heavy);
+  m.guarded=defender.block&&defender.energy>=cost;
   const reach=m.heavy?27:25;
   const contact=gap/2-(m.guarded?22:15);
   m.shorten=clamp(reach-contact,0,reach-14);
@@ -347,7 +384,7 @@ function connect(attacker,defender){
   if(attacker.id&&!m.counter&&!m.probe){
     const habit=brain.repeat>=2&&brain.last===false;
     const recovery=m.back+.065;
-    if(!heavy&&!m.followUp&&attacker.energy>=25&&Math.random()<(red.block ? .57 : .12)){
+    if(!heavy&&!m.followUp&&attacker.energy>=25&&Math.random()<.53){
       brain.follow=recovery+.15;
     }else if(phaseTime>1&&gap<=105&&Math.random()<(red.block ? .38 : habit ? .12 : .06)){
       brain.anticipate=recovery+.17;
@@ -357,7 +394,7 @@ function connect(attacker,defender){
     noise(.13,1200,.5);flash(defender.x,118,'DODGE','#abfaff');return;
   }
   if(gap>(heavy?85:80)){noise(.13,1200,.44);return}
-  const cost=heavy?16:6,blocked=defender.block&&defender.energy>=cost;
+  const blocked=m.guarded;
   if(defender.block){
     defender.energy=Math.max(0,defender.energy-cost);defender.regen=.26;
   }
@@ -367,11 +404,17 @@ function connect(attacker,defender){
   }
   if(blocked){
     defender.brace=.12;
-    if(attacker.id)brain.replyWindow=.52;
+    if(attacker.id){
+      brain.replyWindow=.52;
+      if(m.coverOnBlock){
+        m.back=.14;
+        brain.anticipate=.47;
+      }
+    }
     attacker.regen=.58;
     attacker.energy=Math.max(0,attacker.energy-5);
     if(defender.id){
-      const counterChance=brain.replies ? .68 : brain.repeat>2 ? .96 : .75;
+      const counterChance=(brain.replies||brain.repeat>=2) ? .94 : .78;
       if(Math.random()<counterChance)brain.counter=.17;
     }
     flash(defender.x,112,'BLOCK','#abfaff');
@@ -392,9 +435,10 @@ function connect(attacker,defender){
     if(attacker.combo>1)flash(attacker.x,103,attacker.combo+' HIT','#ffde52');
     if(defender.id){
       brain.wait=.04;
-      brain.rest=brain.follow=brain.anticipate=brain.pursue=0;
-      if(defender.energy>10&&Math.random()<(brain.repeat>=2 ? .9 : .31)){
+      brain.rest=brain.follow=brain.anticipate=brain.pursue=brain.bait=0;
+      if(defender.energy>10&&Math.random()<(brain.repeat>=2 ? .93 : .54)){
         brain.guard=defender.stun+(brain.repeat>=3&&!heavy ? .46 : .38);
+        if(!heavy&&brain.repeat>=2&&Math.random()<.65)brain.bait=.07;
       }
     }
     tone(heavy?143:214,40,.16,.3,'triangle');noise(heavy?.19:.12,heavy?1850:2900,1.15);
@@ -451,8 +495,8 @@ function step(dt){
     }else{connect(red,blue);connect(blue,red)}
     timer=Math.max(0,timer-dt);
     if(!red.hp||!blue.hp||!timer)conclude();
-  }else if(stage==='end'&&phaseTime>2.05){
-    if(win&&win.wins>=2){
+  }else if(stage==='end'&&phaseTime>(decided() ? .78 : 2.05)){
+    if(decided()){
       change('result');
       (win===red?[390,520,660,780]:[392,330,262,196]).forEach((n,i)=>tone(n,n,.27,.06,'triangle',.12*i));
     }else{

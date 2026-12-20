@@ -39,7 +39,7 @@ function bars(f){
   poly(ink,54,43,188,43,184,52,54,52);
   for(let i=0;i<5;i++){
     r(57,45+i,127-Math.floor(i*.5),1,'#4c3654');
-    r(57,45+i,(127-Math.floor(i*.5))*f.energy/100,1,f.low>0?'#ff6565':i===0?'#fffbb5':i===4?'#e68626':'#ffda39');
+    r(57,45+i,(127-Math.floor(i*.5))*f.energy/100,1,f.low>0?'#ff6565':f.block&&guardTired(f)?(i===0?'#ffd67a':'#ff8239'):i===0?'#fffbb5':i===4?'#e68626':'#ffda39');
   }
   for(let i=0;i<2;i++){
     const x=226-i*12;
