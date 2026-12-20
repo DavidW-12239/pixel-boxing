@@ -1,0 +1,5 @@
+/char/
+/.empty-git-init/
+/node_modules/
+.DS_Store
+Thumbs.db

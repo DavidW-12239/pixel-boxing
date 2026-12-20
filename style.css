@@ -1,0 +1,88 @@
+*{box-sizing:border-box}
+:root{color-scheme:dark}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;color:#f6f5ff;
+ background:radial-gradient(ellipse at 50% 40%,#25203e 0%,#101020 63%,#0a0a15 100%);
+ font: bold 16px "Microsoft YaHei", "PingFang SC",system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+#cabinet{width:min(95vw,149vh,1800px);width:min(95vw,149dvh,1800px);container-type:inline-size;touch-action:none}
+header,nav,footer,footer div,#actions,button{display:flex;align-items:center}
+header{height:6.1cqw;justify-content:space-between;padding:0 .2cqw .7cqw}
+canvas,svg{display:block;image-rendering:pixelated}
+#logo{width:26.4cqw}
+nav{gap:.86cqw}
+button{border:0;color:inherit;background:none;justify-content:center;padding:0;cursor:pointer;touch-action:none;font:inherit}
+button:focus-visible{outline:.2cqw solid #fff;outline-offset:.28cqw}
+nav button,footer button,#restart{background:#25263f;border:.14cqw solid #535673;box-shadow:inset 0 -.23cqw #17172a,0 .17cqw #050510;border-radius:.45cqw}
+nav button{width:3.38cqw;height:3.14cqw;color:#eeefff}
+nav button:hover,#restart:hover{background:#424665;border-color:#8b91b3}
+nav button:active{transform:translateY(.15cqw)}
+nav svg{width:1.8cqw;fill:currentColor}
+#sound[aria-pressed=true] #mute,#sound[aria-pressed=false] #waves{display:none}
+#arena{position:relative;background:#352659;border:.32cqw solid #151325;box-shadow:0 0 0 .14cqw #5b5474,0 0 0 .4cqw #070612,0 1cqw 3cqw #07041370;border-radius:.44cqw;overflow:hidden}
+#fight{width:100%}
+#actions{position:absolute;left:0;right:0;top:88%;transform:translateY(-50%);gap:1.7cqw;justify-content:center}
+#actions button{height:5.3cqw;padding:0 2cqw;font-size:2.03cqw;font-weight:900;letter-spacing:.14cqw}
+#actions .gold{color:#25152b;background:linear-gradient(#fff6aa 0 9%,#ffde50 9% 55%,#ffca34 55% 86%,#e47a21 86%);border:.34cqw solid #21152c;box-shadow:0 .35cqw #100e24, inset .25cqw 0 #ffec84,inset -.25cqw 0 #ee9b24;border-radius:.48cqw;padding-bottom:.32cqw;gap:1.13cqw;text-shadow:0 .12cqw #ffeb85}
+#actions .gold:hover{filter:brightness(1.1);transform:translateY(-.12cqw)}
+#actions .gold:active{transform:translateY(.25cqw)}
+.gold i{width:1.45cqw;height:1.85cqw;background:#26172d;clip-path:polygon(0 0,25% 0,25% 12%,50% 12%,50% 25%,75% 25%,75% 37%,100% 37%,100% 63%,75% 63%,75% 75%,50% 75%,50% 88%,25% 88%,25% 100%,0 100%)}
+.gold svg{width:1.86cqw;fill:#754117}
+footer{height:6.4cqw;justify-content:center;gap:3.45cqw;color:#d3d3e9;font-size:1.32cqw;padding-top:.65cqw}
+footer div{gap:.47cqw}
+footer button{width:2.48cqw;height:2.38cqw;font:bold 1.39cqw/1 Consolas,monospace;padding-bottom:.16cqw;color:#fff}
+footer button:last-child{margin-right:.28cqw}
+footer button[data-key=Space]{width:6.05cqw;font-size:1.17cqw;letter-spacing:.085cqw}
+footer button.held,footer button:active{color:#21142b;background:#ffd958;box-shadow:0 .15cqw #080914;border-color:#fff2a8;transform:translateY(.13cqw)}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(pointer:coarse), (max-width:760px){
+ #cabinet{width:min(97vw,137dvh)}
+ header,footer{height:9cqw}nav button,footer button{width:5.2cqw;height:4.9cqw;font-size:2.25cqw}
+ nav svg{width:2.5cqw}footer{gap:2.3cqw;font-size:1.95cqw}footer button[data-key=Space]{width:9cqw;font-size:1.75cqw}
+}
+
+nav button:disabled{opacity:.45;cursor:default}
+@media(pointer:coarse), (max-width:760px){
+  #cabinet{width:min(97vw,131dvh)}
+  header{height:9cqw}
+  #logo{width:34cqw}
+  nav{gap:1.6cqw}
+  nav button{height:6.6cqw;width:7cqw}
+  nav svg{width:3.6cqw}
+  footer{height:12cqw;gap:1.8cqw;padding-top:1cqw}
+  footer div{font-size:0;gap:0}
+  footer div:first-child{gap:1.4cqw;margin-right:auto}
+  footer div:last-child{display:none}
+  footer div button,footer div button[data-key=Space]{font-size:0;width:13.5cqw;height:8cqw;border-radius:1cqw;box-shadow:inset 0 -.6cqw #17172a,0 .3cqw #050510;letter-spacing:0;margin:0}
+  footer button:after{content:attr(data-touch);font:bold 2.7cqw "Microsoft YaHei",system-ui,sans-serif}
+  footer div:nth-child(2) button,footer div:nth-child(3) button{background-color:#822938;border-color:#ef5e59}
+  footer div:nth-child(4) button,footer div:nth-child(5) button{background-color:#243b79;border-color:#4d7bda}
+  footer div button.held{background:#ffd958}
+  #actions button{height:7.7cqw;font-size:3cqw}
+  .gold i{width:2.4cqw;height:2.8cqw}
+  .gold svg{width:3cqw}
+}
+@media(max-width:650px) and (orientation:portrait){
+  header{height:15cqw}
+  #logo{width:46cqw}
+  nav button{width:10cqw;height:9cqw}
+  nav svg{width:5.4cqw}
+  #actions button{height:9cqw;font-size:3.8cqw}
+  footer{height:auto;display:grid;grid-template-columns:1fr 1fr;gap:2.6cqw;margin-top:4cqw}
+  footer div:first-child{grid-column:span 2;gap:2.6cqw;width:100%}
+  footer div button,footer div button[data-key=Space]{flex:1;height:13cqw;border-radius:2cqw}
+  footer div button:after{font-size:4.4cqw}
+}
+body.lost{background:black}
+.lost header,.lost footer{visibility:hidden}
+.lost #arena{border-color:#000;box-shadow:none;background:#000}
+#defeat{position:absolute;top:42%;left:0;right:0;transform:translateY(-50%);text-align:center;font-size:3.55cqw;font-weight:900;color:white;letter-spacing:.13cqw}
+.lost #actions{top:63%}
+.lost #start i,.lost #start svg{display:none}
+.lost #start{padding-inline:3cqw}
+@media(max-width:650px) and (orientation:portrait){
+  .lost #cabinet{display:grid;align-items:center;height:100dvh}
+  .lost header,.lost footer{display:none}
+  #defeat{font-size:4.8cqw}
+  .lost #actions{top:76%}
+  .lost #start{font-size:5cqw;height:12cqw}
+}

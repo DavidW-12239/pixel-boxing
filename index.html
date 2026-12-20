@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111020">
+<meta name="description" content="Pixel Boxing 像素拳击。控制红方 KAI，打败电脑拳手 犬绒Mofu。支持键盘和触屏游玩。">
+<link rel="icon" href="data:,">
+<title>Pixel Boxing · 像素拳击</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="cabinet">
+  <header>
+    <canvas id="logo" width="176" height="24" aria-label="Pixel Boxing"></canvas>
+    <nav aria-label="游戏设置">
+      <button id="sound" title="关闭声音 (M)" aria-label="关闭声音" aria-pressed="true">
+        <svg viewBox="0 0 20 20"><path d="M1 7h4V5h2V3h3v14H7v-2H5v-2H1z"/><path id="waves" d="M12 6h2v2h1v4h-1v2h-2V6zm3-4h2v2h1v2h1v8h-1v2h-1v2h-2v-3h1v-2h1V7h-1V5h-1z"/><path id="mute" d="M12 7h2v2h2V7h2v2h-2v2h2v2h-2v-2h-2v2h-2v-2h2V9h-2z"/></svg>
+      </button>
+      <button id="pause" title="暂停 (Esc)" aria-label="暂停"><svg viewBox="0 0 20 20"><path id="pauseIcon" d="M4 3h4v14H4zm8 0h4v14h-4z"/></svg></button>
+      <button id="screen" title="全屏 (F)" aria-label="全屏"><svg viewBox="0 0 20 20"><path id="expand" d="M2 2h6v2H4v4H2zm10 0h6v6h-2V4h-4zM2 12h2v4h4v2H2zm14 0h2v6h-6v-2h4z"/></svg></button>
+    </nav>
+  </header>
+  <section id="arena" aria-label="单人拳击擂台">
+    <canvas id="fight" width="544" height="288" aria-label="你控制红方 KAI，对战电脑蓝方 犬绒Mofu。每回合60秒，三局两胜。"></canvas>
+    <div id="defeat" hidden>你被犬绒Mofu打败了，你才是沙包</div>
+    <div id="actions">
+      <button id="start" class="gold"><i></i><span>开始对战</span><svg viewBox="0 0 14 10"><path d="M12 0h2v7H4v2H2V7H0V5h2V3h2v2h8z"/></svg></button>
+      <button id="restart" hidden>重新开局</button>
+    </div>
+    <div id="message" role="status" aria-live="polite" class="sr"></div>
+  </section>
+  <footer aria-label="操作说明">
+    <div><button data-key="KeyA" data-touch="◀" aria-label="左移">A</button><button data-key="KeyD" data-touch="▶" aria-label="右移">D</button>移动</div>
+    <div><button data-key="KeyJ" data-touch="刺拳">J</button>刺拳</div>
+    <div><button data-key="KeyK" data-touch="重拳">K</button>重拳</div>
+    <div><button data-key="KeyL" data-touch="防御">L</button>防御</div>
+    <div><button data-key="Space" data-touch="闪避">SPACE</button>闪避</div>
+    <div><button data-key="KeyR">R</button>重开</div>
+  </footer>
+</main>
+<script src="art.js"></script>
+<script src="fighters.js"></script>
+<script src="hud.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
+
