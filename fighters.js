@@ -143,26 +143,31 @@ function companion(x,y){
     '..#W####W#..'],mofu);
   sprite(x-3,y-7,['.....#####..','..###hhWW#..','.#hWW#..W#..','#hW...hWh#..','#W.hWWh##...','.Whh###.....'],mofu);
 }
-// The pink wrap sits behind the hips. The white front ends in two
-// separate short leg openings, leaving a gap down the centre.
+// The jacket falls from the shoulders in two open panels. Leave the
+// centre clear all the way down so neither hem bridges the legs.
+const panel=[
+  '....######.',
+  '...#hhwhhc#',
+  '...#hwhhhc#',
+  '..#hwhhhcm#',
+  '..#hwhhhcm#',
+  '..#hwhhhcm#',
+  '.#hhhwhcm#.',
+  '.#hhwhhcm#.',
+  '.#hwhhhcm#.',
+  '#chwhhhcm#.',
+  '#hhwhhhcm#.',
+  '#Whhhhhcm#.',
+  '#wWWWhhcm#.',
+  '.#zwWWWwc#.',
+  '..##zhWW#..',
+  '....####...'];
 function wrap(x,y,swing,p){
-  sprite(x-15+swing,25+y,[
-    '.....####..........#####.....',
-    '....#chhh##########chhhc#....',
-    '...#chhwwhhccccccchhhwhhc#...',
-    '...#hhhhhhhcmmmmcchhhhwhc#...',
-    '..#chwhhhhccmmmmmcchhwhhhc#..',
-    '..#hhwhhhccmmmmmccchhhwhhh#..',
-    '.#chhwhhhccmmmmmcchhhhwwhh#..',
-    '.#hhhwhhccmmmmmmcchhhwhhhhc#.',
-    '.#hhwhhhccmmmmmmcchhhwhhhhh#.',
-    '#chhwhhccmmmmmmmmcchhhwhhhc#.',
-    '#hhwhhhccmmmmmmmmcchhhwhhhch#',
-    '#WWWhhhccmmmmmmmmccchhhhWWWW#',
-    '#wWWhWWhccmmmmmccchWWWhWWWw#.',
-    '.#zhWWWWWhhccccchhWWWWWWzh#..',
-    '..###zhhWWzzzzzzWWWhhz##.....',
-    '.....####........####........'],p);
+  for(const side of [-1,1]){
+    g.save();g.translate(x,25+y);g.scale(side,1);
+    sprite(-15+side*swing,0,panel,p);
+    g.restore();
+  }
 }
 // Each row belongs to a continuous outline from collar to thigh.
 // Row 5 is centred on the shoulders and row 16 on the pelvis.
@@ -190,32 +195,32 @@ const trunks=[
   '.########....######.'];
 const playsuit=[
   '.......######.......',
-  '.....##hhhwwh##.....',
-  '...##WhhWWWWWWh##...',
-  '..#WWWchhcccchhcW#..',
-  '.#WhhWWhWWhhWWhWWw#.',
-  '.#hhchWWWhccchWWhh#.',
-  '..#chhWWWcWhWcWhh#..',
-  '...#hhWWWWhhhWWwh#..',
+  '......#hhhwwh#......',
+  '....##WhWWWWWWh##...',
+  '...#WWWhWcccWWhWW#..',
+  '..#WhWWhWWhhWWhWWh#.',
+  '..#whWWWWWWWWWWWwh#.',
+  '...#hhWWWWWWWWWwh#..',
   '...#zhhWWWWWWWWw#...',
-  '....#zhwWWWWWWhw#...',
-  '....#zhwWWWWWWhw#...',
-  '....#hhwWWWWWWhw#...',
-  '...#hhwWWWWWWWWh#...',
-  '...#chWWWWWWWWWhc#..',
-  '..#chhhWWWWWWWWhc#..',
-  '..#WhcchWWWWWhchW#..',
-  '..#WWhchhWWWhhcWh#..',
-  '.#hwWWhcchhhccWWh#..',
-  '.#zhWWWWhchhWWWhh#..',
-  '.#chhhhh#..#hhhhhc#.',
-  '..######....######..'];
+  '...#zhhWWWWWWWWw#...',
+  '....#zhwWWWWWWww#...',
+  '....#zhwWWWWWWWw#...',
+  '....#zhwWWWWWWWw#...',
+  '....#hhwWWWWWWWh#...',
+  '...#zhhwWWWWWWWh#...',
+  '...#zhwWWWWWWWWwh#..',
+  '...#hhWWWWWWWWWWw#..',
+  '...#hhWWWWWWWWWWwh#.',
+  '...#hWWWWWWwhWWWwh#.',
+  '...#hwWWWhzzhWWWwh#.',
+  '...#whhhh#..#hhhhw#.',
+  '....#####....#####..'];
 const torsos=[trunks,playsuit].map((rows,id)=>bitmap(20,rows.length,()=>{
   sprite(0,0,rows,id?mofu:kits[0]);
 }));
-function drawTorso(id,chestX,chestY,hipX,hipY){
+function drawTorso(id,chestX,chestY,hipX,hipY,seated=false){
   const tex=torsos[id],height=hipY-chestY;
-  for(let y=-5;y<=height+4;y++){
+  for(let y=-5;y<=height+(seated?0:4);y++){
     // Shorten the abdomen when the knees bend, keep the hems intact.
     const row=y<2 ? y+5 : y>=height-5 ? y-height+16 :
         7+Math.round((y-2)*4/(height-7));
@@ -299,28 +304,31 @@ function segment(x,y,X,Y,width,c){
   line(x-a,y-a,X-a,Y-a,c,width);
 }
 function leg(x,y,far,p,hipX,hipY,bend){
-  const start=hipX+(far?5:-5),knee=far?x+Math.round(bend*.34):x+2;
+  const start=hipX+(far?5:-5),knee=Math.round(start*.35+x*.65)+(far?1:0)+Math.round(bend*.26);
   const ky=y-8;
-  for(const [width,color] of [[7,ink],[5,p.s],[3,far?p.t:p.f]]){
+  for(const [width,color] of [[7,ink],[5,p===mofu?p.z:p.s],[3,far?p.t:p.f]]){
     const light=width===3?1:0;
     segment(start+light,hipY,knee+light,ky,width,color);
     segment(knee+light,ky,x+light,y-5,width,color);
   }
+  if(p===mofu){
+    r(knee-2,ky,5,1,far?p.w:p.W);
+    r(knee-1,ky-1,3,1,p.w);
+  }
   shoe(x,y,p);
 }
 function shoe(x,y,p){
-  if(p===mofu)sprite(x-4,y-9,['.######.','#whhhWh#'],p);
   sprite(x-5,y-8,p===mofu?[
-    '..#######.....',
-    '.#hWWWWW#.....',
-    '.#zccWcc#.....',
-    '.#hWhchWh#....',
-    '.#zwhhhWWh#...',
-    '.#hWWWWWWW##..',
-    '#hWWWhhcchhW#.',
-    '#zwwhccWWWWhh#',
-    '#mcchhhhhhhhc#',
-    '.############.']:[
+    '............',
+    '.#WWWWWh#...',
+    '.#zcWcc#....',
+    '.#hWhchW#...',
+    '.#zwhhhWh#..',
+    '.#hWWWWWWh#.',
+    '#hWWhhcchhW#',
+    '#zwhccWWWWh#',
+    '#mcchhhhhh#.',
+    '.#########..']:[
     '.########.....',
     '.#zzWWWW#.....',
     '.#dccmmc#.....',
@@ -332,11 +340,11 @@ function shoe(x,y,p){
     '#zzWWWWWWWWWW#',
     '.############.'],p);
 }
-function arm(x,y,X,Y,endX,endY,p,far){
+function arm(x,y,X,Y,endX,endY,p,far,outer){
   for(let [w,c] of [[8,ink],[6,p.s],[4,far?p.t:p.f]]){
     segment(x,y,X,Y,w,c);segment(X,Y,endX,endY,w,c);
   }
-  if(p===mofu){
+  if(p===mofu&&outer){
     // Loose sleeves with folded cuffs and a white bow.
     oval(X,Y,5,5,ink);oval(X,Y,4,4,p.s);oval(X,Y-1,4,3,p.t);
     r(X-2,Y-3,3,1,p.h);
@@ -368,10 +376,10 @@ function turn(key,x,y,angle,paint){
   g.save();g.translate(x,y);g.rotate(angle);
   g.drawImage(parts.get(key),-32,-32);g.restore();
 }
-function fighter(f,t){
+function fighter(f,t,outer=true){
   const id=f.id,p=id?mofu:kits[0],dir=id?-1:1;
   g.save();g.translate(Math.round(f.x),132);g.scale(2*dir,2);
-  if(f.fall>.10){knockdown(f,p);g.restore();return}
+  if(f.fall>.10){knockdown(f,p,outer);g.restore();return}
   const step=Math.sin(f.walk),walking=Math.abs(f.v)>12&&!f.move;
   const bob=Math.round(Math.sin(t*6+id*2)*.95);
   const act=f.move,guard=f.block,dodge=f.slip>0;
@@ -390,14 +398,18 @@ function fighter(f,t){
   const shift=(walking?Math.round(Math.abs(step)*1.8):bob)+bend;
   const sway=Math.round(2*recoil);
   const flick=sway+Math.round(cross+step*(walking?.65:0)-prep*.55);
-  const body=Math.round(lean*.72),hipX=Math.round(lean*.34),hipY=36+Math.round(shift*.43);
+  const body=Math.round(lean*.72),hipX=Math.round(lean*.34),hipY=(id?35:36)+Math.round(shift*.42);
   if(id){
     mofuBack(t,shift,lean,sway,walking?step:0);
-    wrap(hipX,hipY-36,Math.round((walking?step:0)-extend),p);
+    if(outer)wrap(hipX,hipY-36,Math.round((walking?step:0)-extend),p);
   }
-  const stride=walking?Math.round(step*3):0;
-  leg(8+stride+Math.round(extend*2),50-(walking&&step>0?1:0)-sway,true,p,hipX,hipY,bend);
-  leg(-10-stride+Math.round(cross*3),50-(walking&&step<0?1:0)-Math.round(2*cross),false,p,hipX,hipY,bend);
+  // A short shuffle. Each boot travels forward while lifted and back
+  // underneath the hips during its planted half of the cycle.
+  const stride=walking?Math.round(-Math.cos(f.walk)*Math.sign(f.v)*dir*(id?1:2)):0;
+  const lift=walking?Math.round(step*2):0;
+  const front=id?6:7,rear=id?-7:-9;
+  leg(front+stride+Math.round(extend*(id?1:2)),50-Math.max(0,lift)-sway,true,p,hipX,hipY,bend);
+  leg(rear-stride+Math.round(cross*(id?2:3)),50+Math.min(0,lift)-Math.round(2*cross),false,p,hipX,hipY,bend);
   g.translate(0,shift);
   const nearHome=id?-5:-4,nearHeight=id?26:25;
   const tuck=f.tuck||0;
@@ -412,7 +424,7 @@ function fighter(f,t){
   const relaxed=1-Math.min(1,extend*1.7);
   far[2]=Math.round(far[2]*(1-relaxed)+((far[0]+far[4])/2+2)*relaxed);
   far[3]=Math.round(far[3]*(1-relaxed)+((guard?25:30)+hit*3+prep*2)*relaxed);
-  arm(...far,p,true);
+  arm(...far,p,true,outer);
   if(recoil){
     segment(body,23,lean-sway,19,8,ink);
     segment(body,23,lean-sway,19,6,id?'#ffe0cb':p.s);
@@ -429,7 +441,7 @@ function fighter(f,t){
   const near=armPose(shoulder,26,nearX,nearY);
   near[2]=Math.round(body-7-recoil*3);
   near[3]=Math.round((guard?26:31)+recoil*3-cross*2-prep*2);
-  arm(...near,p,false);
+  arm(...near,p,false,outer);
   glove(near[4],near[5],id);
   g.restore();
 }
@@ -437,8 +449,8 @@ function fighter(f,t){
 // Pose landmarks: time, hips, shoulders, head, head angle, near and far
 // gloves, then near and far boots. Hips hit the mat before the shoulders.
 const collapse=[
-  [.10, -3,36, -5,25, -8,11,-14, -15,32,  8,29, -10,50,  8,48],
-  [.19, -5,39, -7,28, -8,15, -4, -18,38,  8,30,  -7,50,  9,50],
+  [.10, -3,36, -5,25, -8,11,-14, -15,32,  8,29,  -7,50,  6,48],
+  [.19, -5,39, -7,28, -8,15, -4, -18,38,  8,30,  -6,50,  7,50],
   [.29, -5,44, -9,33,-11,21,  2, -22,45,  6,31,  -1,50, 11,50],
   [.37, -4,45,-11,36,-16,24,-17, -22,46,  3,32,   4,50, 13,49],
   [.44, -3,45,-12,39,-20,29,-31, -16,46,  2,32,   7,50, 15,48],
@@ -454,7 +466,7 @@ function floorPose(seconds){
   const a=collapse[i-1],b=collapse[i],u=(seconds-a[0])/(b[0]-a[0]);
   return a.map((n,j)=>Math.round(n+(b[j]-n)*u));
 }
-function knockdown(f,p){
+function knockdown(f,p,outer){
   const id=f.id,sec=f.fall;
   const [,hx,hy,sx,sy,headX,y,angle,gx,gy,fx,fy,bx,by,ax,ay]=floorPose(sec);
   const x=headX-Math.round(Math.max(0,Math.min(1,(sec-.22)/.25))*3);
@@ -490,14 +502,15 @@ function knockdown(f,p){
     }
     joint('shoe',px,Math.min(py-4,46-Math.round(settle*2)),-settle*(side?1.05:.38),()=>shoe(0,4,p));
   }
-  if(id){
+  if(id&&outer){
     if(sec<.30)joint('wrap',hx,Math.min(hy,39),roll*.45,()=>{g.translate(0,-36);wrap(0,0,0,p)});
     else {
       oval(hx-4,46,16,5,ink);oval(hx-4,46,15,4,p.h);
       line(hx-15,48,hx+6,48,p.W,2);
     }
   }
-  foot(ax,ay,true);foot(bx,by,false);
+  foot(ax,ay,true);
+  foot(bx,by,false);
   // The far elbow stays behind the torso, its glove folds over the ribs.
   const ex=Math.round((farX+fx)*.5),ey=Math.min(farY,fy)+1;
   for(const [w,c] of [[8,ink],[6,p.s],[4,p.t]]){
@@ -511,7 +524,22 @@ function knockdown(f,p){
   }
   // One oriented sprite connects both joints all the way to the mat.
   const span=Math.max(8,Math.round(Math.hypot(sx-hx,chestY-pelvisY)));
-  joint('torso'+span,sx,chestY,roll,()=>drawTorso(id,0,0,0,span));
+  const seated=sec>=.235;
+  joint((seated?'seated':'torso')+span,sx,chestY,roll,()=>drawTorso(id,0,0,0,span,seated));
+  if(seated){
+    // Bent upper leg in profile, with an open top edge at the waist.
+    const shorts=id?p:{'#':ink,W:p.c,w:p.h,h:p.m,z:p.d,c:p.W};
+    sprite(hx-6,pelvisY-4,[
+      '.......#####...',
+      '.....##WWwwc#..',
+      '...WWWWWWWwc#..',
+      '..wWWWWWWWWwc#.',
+      '.hwWWWWWWWWwc#.',
+      '.zhwWWWWWWwhc#.',
+      '.#zhhwwwWhh##..',
+      '..#zzhhhh##....',
+      '...######......'],shorts);
+  }
   if(id&&settle>.7)sprite(sx-4,sy-6,['.hc.','WchW','WhcW','WhcW','WchW','.ch.'],p);
   joint(sec<.22?'hit':'sleep',x,y,angle*Math.PI/180,()=>{
     g.translate(0,-12);head(id,.45,false,sec<.22?'crush':'out',false);
