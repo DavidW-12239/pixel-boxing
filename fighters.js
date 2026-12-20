@@ -161,38 +161,69 @@ function wrap(x,y,swing,p){
     '#WWWhhhccmmmmmmmmccchhhhWWWW#',
     '#wWWhWWhccmmmmmccchWWWhWWWw#.',
     '.#zhWWWWWhhccccchhWWWWWWzh#..',
-    '..###zhhWWWWWhhWWWWWwhz##....',
-    '.....####zzhWWWWzz#####......',
-    '.........#########...........'],p);
+    '..###zhhWWzzzzzzWWWhhz##.....',
+    '.....####........####........'],p);
 }
-const suit=[
-    '...#############...',
-    '..#zhWWWWWWWWWhh#..',
-    '..#zhWWWWWWWWWWh#..',
-    '..#zhWWWWWWWWWWw#..',
-    '.#zzhWWWWWWWWWWhh#.',
-    '.#zhhWWWWWWWWWWhh#.',
-    '.#hhWWWWWWWWWWWWh#.',
-    '#zhWWWWhhWWWhhWWhh#',
-    '#hWWWhhzzWWhzzhhWh#',
-    '#hwhhccch#hcccchhh#',
-    '.#cchhhc#.#chhccc#.',
-    '..######...######..'];
-const topMofu=[
-    '.....############...',
-    '...##WhhWWWWWWWh##..',
-    '..#WWWhccchhhcccWW#.',
-    '.#WWzhWWWWcccWWWhhW#',
-    '.#whhcWWWhWmWhWWWch#',
-    '.#hcccWWWhhhhWWWWhc#',
-    '..#ccchWWWWWWWWWhc#.',
-    '...#chhWWWWWWWWWh#..',
-    '...#zhhWWWWWWWWWh#..',
-    '...#chhWWWWWWWWWh#..',
-    '...#chhWWWWWWWWWh#..',
-    '...#zhhWWWWWWWWWh#..',
-    '...#mccchhhhhhhcc#..',
-    '....#############...'];
+// Each row belongs to a continuous outline from collar to thigh.
+// Row 5 is centred on the shoulders and row 16 on the pelvis.
+const trunks=[
+  '.......######.......',
+  '.....##ussttt##.....',
+  '...##stuusssttf##...',
+  '..#stffttttfffffl#..',
+  '.#stllfffttffflfff#.',
+  '.#stffffftffffffff#.',
+  '.#ustffftsttfffftt#.',
+  '..#usttssutttttst#..',
+  '...#ussstttstfft#...',
+  '...#uustfffttfft#...',
+  '...#uusttttstttt#...',
+  '...#zWWWWWWWWWWW#...',
+  '..#zzWWWkwwkWWWzz#..',
+  '..#dmmcckwwkccccc#..',
+  '..#dmWcccmmmccchc#..',
+  '.#ddmWhcccmccmccc#..',
+  '.#dmmWcccmmdmccccc#.',
+  '.#dmcWhcmmd#dmmccm#.',
+  '#dmmcccmmd#.#dmmmmm#',
+  '#zWWWWWWz#..#zWWWWz#',
+  '.########....######.'];
+const playsuit=[
+  '.......######.......',
+  '.....##hhhwwh##.....',
+  '...##WhhWWWWWWh##...',
+  '..#WWWchhcccchhcW#..',
+  '.#WhhWWhWWhhWWhWWw#.',
+  '.#hhchWWWhccchWWhh#.',
+  '..#chhWWWcWhWcWhh#..',
+  '...#hhWWWWhhhWWwh#..',
+  '...#zhhWWWWWWWWw#...',
+  '....#zhwWWWWWWhw#...',
+  '....#zhwWWWWWWhw#...',
+  '....#hhwWWWWWWhw#...',
+  '...#hhwWWWWWWWWh#...',
+  '...#chWWWWWWWWWhc#..',
+  '..#chhhWWWWWWWWhc#..',
+  '..#WhcchWWWWWhchW#..',
+  '..#WWhchhWWWhhcWh#..',
+  '.#hwWWhcchhhccWWh#..',
+  '.#zhWWWWhchhWWWhh#..',
+  '.#chhhhh#..#hhhhhc#.',
+  '..######....######..'];
+const torsos=[trunks,playsuit].map((rows,id)=>bitmap(20,rows.length,()=>{
+  sprite(0,0,rows,id?mofu:kits[0]);
+}));
+function drawTorso(id,chestX,chestY,hipX,hipY){
+  const tex=torsos[id],height=hipY-chestY;
+  for(let y=-5;y<=height+4;y++){
+    // Shorten the abdomen when the knees bend, keep the hems intact.
+    const row=y<2 ? y+5 : y>=height-5 ? y-height+16 :
+        7+Math.round((y-2)*4/(height-7));
+    const t=Math.min(1,Math.max(0,(y-1)/(height-4)));
+    const left=Math.round(chestX+(hipX-chestX)*t)-10;
+    g.drawImage(tex,0,row,20,1,left,chestY+y,20,1);
+  }
+}
 function head(id,t,blink,face,attack,fling=0){
   const hurt=!!face;
   if(id)return mofuHead(blink,face,attack,t,fling);
@@ -267,15 +298,18 @@ function segment(x,y,X,Y,width,c){
   let a=width>>1;
   line(x-a,y-a,X-a,Y-a,c,width);
 }
-function leg(x,y,far,p){
-  let knee=far?x-1:x+2;
-  segment(far?5:-5,39,knee,y-7,7,ink);
-  segment(far?5:-5,39,knee,y-7,5,p.s);
-  segment(far?6:-4,39,knee+1,y-7,3,far?p.t:p.f);
+function leg(x,y,far,p,hipX,hipY,bend){
+  const start=hipX+(far?5:-5),knee=far?x+Math.round(bend*.34):x+2;
+  const ky=y-8;
+  for(const [width,color] of [[7,ink],[5,p.s],[3,far?p.t:p.f]]){
+    const light=width===3?1:0;
+    segment(start+light,hipY,knee+light,ky,width,color);
+    segment(knee+light,ky,x+light,y-5,width,color);
+  }
   shoe(x,y,p);
 }
 function shoe(x,y,p){
-  if(p===mofu)sprite(x-4,y-11,['.######.','#whhhWh#','#hhWWWh#','#WWWhWh#'],p);
+  if(p===mofu)sprite(x-4,y-9,['.######.','#whhhWh#'],p);
   sprite(x-5,y-8,p===mofu?[
     '..#######.....',
     '.#hWWWWW#.....',
@@ -311,38 +345,6 @@ function arm(x,y,X,Y,endX,endY,p,far){
   let wx=Math.round(endX*.68+X*.32),wy=Math.round(endY*.68+Y*.32);
   segment(wx,wy,endX,endY,9,ink);segment(wx,wy,endX,endY,7,p.d);
   segment(wx,wy,endX,endY,5,p.W);
-}
-function shorts(id,p,body,shift){
-  if(id)sprite(body-9,30+Math.round(shift*.48),suit,p);
-  else sprite(body-10,32+Math.round(shift*.38),[
-    '...##############...',
-    '..#zzWWWWWWWWWWW#...',
-    '..#zzWWW####WWWz#...',
-    '..#mmmm#hawh#ccc#...',
-    '.#dmchcc####ccccm#..',
-    '.#dmWhcccccmmcccm#..',
-    '.#dmWhcccmmdmcccm#..',
-    '#ddmWhccmddmdmcccm#.',
-    '#dmcccmmd##ddmcccm#.',
-    '#zWWWWWW#..#zWWWWW#.',
-    '.#######....######..'],p);
-}
-function shirt(id,p,body){
-  sprite(body-10,20,id?topMofu:[
-    '.......########.....',
-    '.....##uusstttt#....',
-    '...##sttussuussf##..',
-    '..#stffttttffffflf#.',
-    '.#stlflfftffflffff#.',
-    '.#stffffstffffffff#.',
-    '.#ustffssttttfttt#..',
-    '..#usssuutsssssss#..',
-    '...#ussttttsttftt#..',
-    '...#uustfffttfft#...',
-    '...#uusttttstttt#...',
-    '...#uustfffttffts#..',
-    '...#uuussttsstts#...',
-    '....############....'],p);
 }
 function reaction(f){
   if(f.fall)return f.fall<.18?'crush':'out';
@@ -388,15 +390,14 @@ function fighter(f,t){
   const shift=(walking?Math.round(Math.abs(step)*1.8):bob)+bend;
   const sway=Math.round(2*recoil);
   const flick=sway+Math.round(cross+step*(walking?.65:0)-prep*.55);
+  const body=Math.round(lean*.72),hipX=Math.round(lean*.34),hipY=36+Math.round(shift*.43);
   if(id){
     mofuBack(t,shift,lean,sway,walking?step:0);
-    wrap(Math.round(lean*.35),Math.round(shift*.45),Math.round((walking?step:0)-extend),p);
+    wrap(hipX,hipY-36,Math.round((walking?step:0)-extend),p);
   }
   const stride=walking?Math.round(step*3):0;
-  leg(8+stride+Math.round(extend*2),50-(walking&&step>0?1:0)-sway,true,p);
-  leg(-10-stride+Math.round(cross*3),50-(walking&&step<0?1:0)-Math.round(2*cross),false,p);
-  const body=Math.round(lean*.65);
-  shorts(id,p,body,shift);
+  leg(8+stride+Math.round(extend*2),50-(walking&&step>0?1:0)-sway,true,p,hipX,hipY,bend);
+  leg(-10-stride+Math.round(cross*3),50-(walking&&step<0?1:0)-Math.round(2*cross),false,p,hipX,hipY,bend);
   g.translate(0,shift);
   const nearHome=id?-5:-4,nearHeight=id?26:25;
   const tuck=f.tuck||0;
@@ -412,11 +413,12 @@ function fighter(f,t){
   far[2]=Math.round(far[2]*(1-relaxed)+((far[0]+far[4])/2+2)*relaxed);
   far[3]=Math.round(far[3]*(1-relaxed)+((guard?25:30)+hit*3+prep*2)*relaxed);
   arm(...far,p,true);
-  shirt(id,p,body);
-  if(id){
-    sprite(body-2,24,['mhWW.WWhm','chhcccWhc','.mhcmchm.','...hWh...'],p);
-    sprite(body,27,['.h.h.','h...h','..c..','.chc.'],p);
+  if(recoil){
+    segment(body,23,lean-sway,19,8,ink);
+    segment(body,23,lean-sway,19,6,id?'#ffe0cb':p.s);
   }
+  drawTorso(id,body,25,hipX,hipY-shift);
+  if(id)sprite(body-2,24,['mhWW.WWhm','chhcccWhc','.mhcmchm.','...hWh...'],p);
   const drawFace=()=>{g.translate(0,-12);head(id,face ? .35 : t,(t+id)%4.7<.095,face,extend>.65,flick)};
   if(recoil)turn([id,face,sway].join('-'),lean-sway,12-sway,-Math.round(recoil*3)*.10,drawFace);
   else {g.save();g.translate(lean,12);drawFace();g.restore()}
@@ -457,7 +459,8 @@ function knockdown(f,p){
   const [,hx,hy,sx,sy,headX,y,angle,gx,gy,fx,fy,bx,by,ax,ay]=floorPose(sec);
   const x=headX-Math.round(Math.max(0,Math.min(1,(sec-.22)/.25))*3);
   const chestY=Math.min(42,sy);
-  const roll=Math.atan2(sx-hx,hy-sy);
+  const pelvisY=Math.min(43,hy);
+  const roll=Math.atan2(sx-hx,pelvisY-chestY);
   // The shirt is drawn about (sx, chestY). Rotate the two shoulder
   // sockets with that same pivot, including when the chest hits the mat.
   const shoulderDX=Math.round(5*Math.cos(roll));
@@ -480,9 +483,10 @@ function knockdown(f,p){
     }
   }
   function foot(px,py,side){
-    const kx=Math.round((hx+px)/2)+2,ky=Math.min(hy,py-6)-(side?2:0);
+    const thighX=hx+(side?4:-4)*Math.cos(roll),thighY=pelvisY+(side?4:-4)*Math.sin(roll);
+    const kx=Math.round((thighX+px)/2)+1,ky=Math.round(Math.min(thighY+3,py-6)-(side?2:0));
     for(let [w,c] of [[8,ink],[6,p.s],[4,p.t]]){
-      segment(hx,hy,kx,ky,w,c);segment(kx,ky,px,py-4,w,c);
+      segment(Math.round(thighX),Math.round(thighY),kx,ky,w,c);segment(kx,ky,px,py-4,w,c);
     }
     joint('shoe',px,Math.min(py-4,46-Math.round(settle*2)),-settle*(side?1.05:.38),()=>shoe(0,4,p));
   }
@@ -500,13 +504,14 @@ function knockdown(f,p){
     segment(farX,farY,ex,ey,w,c);
     segment(ex,ey,fx,fy,w,c);
   }
-  joint('hips',hx,Math.min(hy,42),roll,()=>{g.translate(0,-36);shorts(id,p,0,0)});
   if(settle>.2){
     const cx=sx-6,cy=sy-2;
     segment(cx,cy,sx,cy,7,ink);
     segment(cx,cy,sx,cy,5,id?'#ffe0cb':p.t);
   }
-  joint('chest',sx,chestY,roll,()=>{g.translate(0,-25);shirt(id,p,0)});
+  // One oriented sprite connects both joints all the way to the mat.
+  const span=Math.max(8,Math.round(Math.hypot(sx-hx,chestY-pelvisY)));
+  joint('torso'+span,sx,chestY,roll,()=>drawTorso(id,0,0,0,span));
   if(id&&settle>.7)sprite(sx-4,sy-6,['.hc.','WchW','WhcW','WhcW','WchW','.ch.'],p);
   joint(sec<.22?'hit':'sleep',x,y,angle*Math.PI/180,()=>{
     g.translate(0,-12);head(id,.45,false,sec<.22?'crush':'out',false);

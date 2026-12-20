@@ -40,22 +40,23 @@ function resetRound(fresh){
   round=fresh?1:round+1;
   timer=60;freeze=shake=0;win=null;effects=[];
   red=boxer(0,fresh?0:red.wins);blue=boxer(1,fresh?0:blue.wins);
-  brain={wait:.2,walk:0,guard:0,rest:0,seen:null,counter:0,pursue:0,follow:0,anticipate:0,last:null,repeat:0};
+  brain={wait:.2,walk:0,guard:0,rest:0,seen:null,counter:0,pursue:0,follow:0,anticipate:0,guardTime:0,replyWindow:0,replies:0,probeCount:0,last:null,repeat:0};
   buffer=null;
 }
 function change(next){
   stage=next;phaseTime=0;
   if(next==='end')clearKeys();
-  const text={ready:'开始对战',intro:'第 '+round+' 回合',fight:'对战中',end:win===null?'平局':win===red?'红方胜':'蓝方胜',result:win===red?'你赢了':'你被犬绒Mofu打败了，你才是沙包'};
+  const text={ready:'开始对战',intro:'第 '+round+' 回合',fight:'对战中',end:win===null?'平局':win===red?'红方胜':'蓝方胜',result:win===red?'你赢了，要再打一次吗？':'你被犬绒Mofu打败了，你才是沙包'};
   $('message').textContent=text[next];
+  if(next==='result')$('resultText').textContent=text[next];
   controls();
 }
 function controls(){
-  const lost=stage==='result'&&win===blue;
-  document.body.classList.toggle('lost',lost);
-  $('defeat').hidden=!lost;
+  const finished=stage==='result';
+  document.body.classList.toggle('finished',finished);
+  $('resultText').hidden=!finished;
   $('actions').hidden=!paused&&stage!=='ready'&&stage!=='result';
-  $('start').querySelector('span').textContent=lost?'再试一次':paused?'继续游戏':stage==='result'?'再来一局':'开始对战';
+  $('start').querySelector('span').textContent=finished?'再试一次':paused?'继续游戏':'开始对战';
   $('restart').hidden=!paused||stage==='ready';
   $('pauseIcon').setAttribute('d',paused?'M4 2v16h3v-2h3v-2h3v-2h3V8h-3V6h-3V4H7V2z':'M4 3h4v14H4zm8 0h4v14h-4z');
   $('pause').disabled=stage==='result';
@@ -208,6 +209,16 @@ function playerInput(dt){
 // React to completed punches and visible wind-ups, never to mouse/keyboard events.
 function cpu(dt){
   const f=blue,gap=f.x-red.x,d=brain;
+  d.guardTime=red.block?d.guardTime+dt:0;
+  if(d.replyWindow>0){
+    d.replyWindow-=dt;
+    // Only learn from a punch that has already been thrown after a block.
+    if(red.move?.spent){
+      d.replies=Math.min(3,d.replies+1);
+      d.replyWindow=0;
+    }else if(d.replyWindow<=0)d.replies=Math.max(0,d.replies-1);
+  }
+  const patient=d.guardTime>.32||d.replies>=2;
   for(const key of ['wait','guard','rest','counter','pursue','follow','anticipate'])d[key]-=dt;
   f.block=false;
   if(!free(f))return 0;
@@ -227,7 +238,7 @@ function cpu(dt){
     if(roll<.18&&f.energy>=33&&act(f,'Space')){
       d.pursue=.65;d.guard=0;return 0;
     }
-    if(roll<(d.last&&d.repeat>=2 ? .67 : .51)&&f.energy>=16)d.guard=.29;
+    if(roll<(d.last&&d.repeat>=2 ? .69 : .54)&&f.energy>=16)d.guard=.29;
   }
   if(d.pursue>0&&d.guard<=0&&f.energy>=11){
     if(gap>93)return -1;
@@ -246,16 +257,26 @@ function cpu(dt){
     d.wait=.105+Math.random()*.105;
     d.walk=0;
     if(f.energy<11){d.rest=.25;d.guard=0}
-    if(d.rest>0)d.walk=gap<104&&f.energy<15?1:0;
+    else if(patient&&f.energy<37&&gap<105){d.rest=.17}
+    if(d.rest>0)d.walk=gap<104&&f.energy<(patient?32:15)&&f.x<463?1:0;
     else if(gap>93)d.walk=-1;
     else if(d.guard<=0){
       const roll=Math.random();
-      if(jabHabit&&tired&&roll<.68){
+      const probeChance=patient ? (d.replies>=2 ? .56 : .4) : jabHabit ? .13 : .04;
+      if(f.energy>=24&&d.probeCount<3&&roll<probeChance){
+        // Commit to a compact jab and its exit before seeing the reply.
+        act(f,'KeyJ');
+        f.move.probe=Math.random()<.77?'cover':'slip';
+        f.move.back=.068;
+        d.probeCount++;
+        d.wait=.35;d.rest=.5;
+      }else if(jabHabit&&tired&&roll<.68){
         if(act(f,'KeyJ')){d.wait=.46;d.rest=.5}
       }else if(roll<(jabHabit ? .18 : .16)){d.guard=.23;d.wait=.23}
       else if(roll<(jabHabit ? .29 : .27)&&f.x<455){d.walk=1;d.wait=.20}
       else{
-        const power=f.energy>=26&&(Math.random()<(jabHabit ? .38 : .41)||red.block||gap>91);
+        const power=f.energy>=26&&(Math.random()<(jabHabit ? .38 : .41)||red.block&&roll>.72||gap>91);
+        d.probeCount=0;
         if(act(f,power?'KeyK':'KeyJ')){
           d.rest=(power ? .83 : .46)+Math.random()*.30;
           d.wait=d.rest-.16;
@@ -279,7 +300,14 @@ function updateBoxer(f,dir,dt){
     // The step closes distance, never the length of the arm.
     if(m.elapsed>=m.wind-.1&&m.elapsed<m.wind)
       f.v=f.dir*(m.heavy?222:155);
-    if(m.elapsed>=m.wind+m.back+.065)f.move=null;
+    if(m.elapsed>=m.wind+m.back+(m.probe ? .012 : .065)){
+      f.move=null;
+      if(m.probe){
+        if(m.probe==='slip'&&f.slipWait<=0&&f.energy>=30&&act(f,'Space')){
+          brain.pursue=.65;
+        }else brain.guard=.19+Math.random()*.17;
+      }
+    }
   }
   f.x+=(f.v+f.push)*dt;
   f.push*=Math.exp(-14*dt);
@@ -316,7 +344,7 @@ function connect(attacker,defender){
   if(m.elapsed<m.wind)return;
   m.spent=true;
   const heavy=m.heavy;
-  if(attacker.id&&!m.counter){
+  if(attacker.id&&!m.counter&&!m.probe){
     const habit=brain.repeat>=2&&brain.last===false;
     const recovery=m.back+.065;
     if(!heavy&&!m.followUp&&attacker.energy>=25&&Math.random()<(red.block ? .57 : .12)){
@@ -339,9 +367,13 @@ function connect(attacker,defender){
   }
   if(blocked){
     defender.brace=.12;
+    if(attacker.id)brain.replyWindow=.52;
     attacker.regen=.58;
     attacker.energy=Math.max(0,attacker.energy-5);
-    if(defender.id&&Math.random()<(brain.repeat>2?.96:.75))brain.counter=.17;
+    if(defender.id){
+      const counterChance=brain.replies ? .68 : brain.repeat>2 ? .96 : .75;
+      if(Math.random()<counterChance)brain.counter=.17;
+    }
     flash(defender.x,112,'BLOCK','#abfaff');
     tone(340,120,.095,.09,'triangle');noise(.1,3500,.68);
   }else{
@@ -451,7 +483,7 @@ function effectsLayer(){
   }
 }
 function paint(){
-  if(stage==='result'&&win===blue){r(0,0,544,288,'#000');return}
+  if(stage==='result'){r(0,0,544,288,'#000');return}
   g.save();
   if(shake){
     r(0,0,544,288,ink);
@@ -487,9 +519,9 @@ function paint(){
     if(win===blue){mofuName(205,113);words('WINS',293,113,2,paper,2,'left')}
     else words(win?'rrm WINS':'DRAW',272,113,2,paper,2);
   }
-  if(stage==='result'||paused){
+  if(paused){
     r(0,0,544,288,'#0e0b29a6');
-    words(paused?'PAUSE':'YOU WIN!',272,96,5,'#fff594',3,'center',.75,'#ffac38');
+    words('PAUSE',272,96,5,'#fff594',3,'center',.75,'#ffac38');
     if(stage!=='ready'){
       words('rrm',221,149,2,'#ff695e',2,'right');
       words(red.wins+' - '+blue.wins,272,145,3,paper,2);

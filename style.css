@@ -67,17 +67,17 @@ nav button:disabled{opacity:.45;cursor:default}
   footer div button,footer div button.mouse,footer div button[data-key=Space]{flex:1;height:13cqw;border-radius:2cqw}
   footer div button:after{font-size:4.4cqw}
 }
-body.lost{background:black}
-.lost header,.lost footer{visibility:hidden}
-.lost #arena{border-color:#000;box-shadow:none;background:#000}
-#defeat{position:absolute;top:42%;left:0;right:0;transform:translateY(-50%);text-align:center;font-size:3.55cqw;font-weight:900;color:white;letter-spacing:.13cqw}
-.lost #actions{top:63%}
-.lost #start i,.lost #start svg{display:none}
-.lost #start{padding-inline:3cqw}
+body.finished{background:black}
+.finished header,.finished footer{visibility:hidden}
+.finished #arena{border-color:#000;box-shadow:none;background:#000}
+#resultText{position:absolute;top:42%;left:0;right:0;transform:translateY(-50%);text-align:center;font-size:3.55cqw;font-weight:900;color:white;letter-spacing:.13cqw}
+.finished #actions{top:63%}
+.finished #start i,.finished #start svg{display:none}
+.finished #start{padding-inline:3cqw}
 @media(max-width:650px) and (orientation:portrait){
-  .lost #cabinet{display:grid;align-items:center;height:100dvh}
-  .lost header,.lost footer{display:none}
-  #defeat{font-size:4.8cqw}
-  .lost #actions{top:76%}
-  .lost #start{font-size:5cqw;height:12cqw}
+  .finished #cabinet{display:grid;align-items:center;height:100dvh}
+  .finished header,.finished footer{display:none}
+  #resultText{font-size:4.8cqw}
+  .finished #actions{top:76%}
+  .finished #start{font-size:5cqw;height:12cqw}
 }
