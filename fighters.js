@@ -197,14 +197,14 @@ function head(id,t,blink,face,attack,fling=0){
   const hurt=!!face;
   if(id)return mofuHead(blink,face,attack,t,fling);
   const pal=kits[id];
-  if(face!=='out'){
+  if(!id&&face!=='out'){
     const sw=Math.round(Math.sin(t*6)*1.5);
     poly(ink,-8,9,-16,11,-23,8+sw,-20,12+sw,-23,14+sw,-16,15,-8,13);
     poly(pal.c,-10,10,-16,12,-21,10+sw,-19,12+sw,-21,13+sw,-16,14,-10,12);
     poly(ink,-9,11,-14,14,-17,18-sw,-21,21-sw,-15,21-sw,-10,16,-8,15);
     poly(pal.m,-10,13,-14,15,-17,19-sw,-19,20-sw,-15,20-sw,-11,16);
   }
-  if(face==='out'){
+  if(!id&&face==='out'){
     poly(ink,-7,10,-17,14,-15,16,-18,20,-8,15);
     poly(pal.c,-8,11,-15,14,-13,16,-16,18,-8,14);
   }
@@ -383,11 +383,11 @@ function fighter(f,t){
       1-(act.elapsed-act.wind-.045)/act.back)):0;
   const power=!!act?.heavy,jab=power?0:extend,cross=power?extend:0;
   const prep=power?Math.sin(Math.PI*Math.min(1,act.elapsed/act.wind)):(f.charge||0);
-  const lean=Math.round((cross*6+jab*4)*(act?.guarded ? .45 : 1)-prep*3-recoil*6+drop*2-(dodge?6:0)-brace*2);
+  const lean=Math.round((cross*6+jab*4)*(act?.guarded?.45:1)-prep*3-recoil*6+drop*2-(dodge?6:0)-brace*2);
   const bend=Math.round(guard?2:dodge?6:drop*4+prep*3);
   const shift=(walking?Math.round(Math.abs(step)*1.8):bob)+bend;
   const sway=Math.round(2*recoil);
-  const flick=sway+Math.round(cross+step*(walking ? .65 : 0)-prep*.55);
+  const flick=sway+Math.round(cross+step*(walking?.65:0)-prep*.55);
   if(id){
     mofuBack(t,shift,lean,sway,walking?step:0);
     wrap(Math.round(lean*.35),Math.round(shift*.45),Math.round((walking?step:0)-extend),p);
@@ -418,7 +418,7 @@ function fighter(f,t){
     sprite(body,27,['.h.h.','h...h','..c..','.chc.'],p);
   }
   const drawFace=()=>{g.translate(0,-12);head(id,face ? .35 : t,(t+id)%4.7<.095,face,extend>.65,flick)};
-  if(recoil)turn([id,face,flick].join('-'),lean-sway,12-sway,-Math.round(recoil*3)*.10,drawFace);
+  if(recoil)turn([id,face,sway].join('-'),lean-sway,12-sway,-Math.round(recoil*3)*.10,drawFace);
   else {g.save();g.translate(lean,12);drawFace();g.restore()}
   glove(far[4],far[5],id,true);
   const shoulder=body-6;
@@ -436,13 +436,14 @@ function fighter(f,t){
 // gloves, then near and far boots. Hips hit the mat before the shoulders.
 const collapse=[
   [.10, -3,36, -5,25, -8,11,-14, -15,32,  8,29, -10,50,  8,48],
-  [.19, -5,39, -7,28, -8,15, -4, -15,37,  7,35, -10,50,  9,50],
-  [.29, -5,44, -9,33,-11,21,  2, -17,43,  5,38,  -6,50, 10,50],
-  [.37, -4,45,-11,36,-16,24,-17, -21,45,  2,36,   1,50, 12,49],
-  [.47, -3,45,-13,40,-22,31,-35, -14,46,  1,35,   7,49, 14,46],
-  [.55, -2,45,-14,44,-26,39,-62,  -5,47, -3,36,  11,48, 16,44],
-  [.61, -2,45,-14,43,-26,37,-60,  -3,45, -3,36,  12,47, 16,46],
-  [.72, -2,45,-14,44,-26,39,-64,  -3,47, -4,37,  12,50, 16,49]
+  [.19, -5,39, -7,28, -8,15, -4, -18,38,  8,30,  -7,50,  9,50],
+  [.29, -5,44, -9,33,-11,21,  2, -22,45,  6,31,  -1,50, 11,50],
+  [.37, -4,45,-11,36,-16,24,-17, -22,46,  3,32,   4,50, 13,49],
+  [.44, -3,45,-12,39,-20,29,-31, -16,46,  2,32,   7,50, 15,48],
+  [.49, -3,45,-13,41,-23,34,-45,  -8,46,  1,33,   9,49, 16,46],
+  [.55, -2,45,-14,44,-26,39,-62,   0,47, -2,34,  11,48, 17,45],
+  [.61, -2,45,-14,43,-26,37,-60,   1,46, -3,33,  12,48, 17,46],
+  [.72, -2,45,-14,44,-26,39,-64,   3,47, -4,34,  13,50, 17,49]
 ];
 function floorPose(seconds){
   const i=collapse.findIndex(row=>row[0]>seconds);
@@ -463,9 +464,13 @@ function knockdown(f,p){
     poly(ink,x-12,y-1,x+7,y+5,hx+6,hy-1,hx+5,51,x-9,51,x-16,Math.min(50,y+23));
     poly(p.n,x-11,y,x+6,y+5,hx+5,hy,hx+4,50,x-8,50,x-15,Math.min(49,y+23));
     line(x-10,y+1,x-13,Math.min(y+19,48),p.q,2);
-    const tx=hx-19+Math.round(settle*8),ty=Math.min(hy-6,44);
-    oval(tx,ty,9,7,ink);oval(tx,ty,8,6,p.h);oval(tx-3,ty-2,4,3,p.w);
-    if(sec<.41)companion(tx-5,ty-12);
+    // Her tail folds behind the hair as the weight shifts back.
+    if(sec<.25){
+      const fold=Math.min(1,(sec-.10)/.15);
+      const tx=hx-19+Math.round(fold*10),ty=hy-10+Math.round(fold*4);
+      oval(tx,ty,6,8,ink);oval(tx,ty,5,7,p.h);oval(tx,ty-3,4,3,p.w);
+      if(fold<.63)companion(tx-5,ty-14);
+    }
   }
   function foot(px,py,side){
     const kx=Math.round((hx+px)/2)+2,ky=Math.min(hy,py-6)-(side?2:0);
@@ -482,36 +487,39 @@ function knockdown(f,p){
     }
   }
   foot(ax,ay,true);foot(bx,by,false);
-  const far=armPose(sx+3,sy-2,fx,fy);
-  far[3]=Math.min(46,far[3]);
-  arm(...far,p,true);glove(far[4],far[5],id,true);
+  // The far elbow stays behind the torso, its glove folds over the ribs.
+  segment(sx+3,sy,fx,fy,8,ink);
+  segment(sx+3,sy,fx,fy,6,id?p.s:p.t);
   joint('hips',hx,Math.min(hy,42),roll,()=>{g.translate(0,-36);shorts(id,p,0,0)});
-  joint('chest',sx,Math.min(42,sy),roll,()=>{g.translate(0,-25);shirt(id,p,0)});
   if(settle>.2){
-    const cx=sx-5,cy=sy-2;
-    segment(cx,cy,sx+3,cy,7,ink);
-    segment(cx,cy,sx+3,cy,5,id?'#ffe0cb':p.t);
-    if(id)sprite(cx+3,cy-4,['.hc.','WchW','WhcW','WhcW','WchW','.ch.'],p);
+    const cx=sx-6,cy=sy-2;
+    segment(cx,cy,sx,cy,7,ink);
+    segment(cx,cy,sx,cy,5,id?'#ffe0cb':p.t);
   }
+  joint('chest',sx,Math.min(42,sy),roll,()=>{g.translate(0,-25);shirt(id,p,0)});
+  if(id&&settle>.7)sprite(sx-4,sy-6,['.hc.','WchW','WhcW','WhcW','WchW','.ch.'],p);
   joint(sec<.22?'hit':'sleep',x,y,angle*Math.PI/180,()=>{
     g.translate(0,-12);head(id,.45,false,sec<.22?'crush':'out',false);
   });
-  // The shoulder rolls under the collarbone as the back meets the mat.
-  // Rest the forearm lengthwise, away from the cheek.
-  const shoulderX=sx-3+Math.round(9*settle);
-  const near=armPose(shoulderX,sy+3,gx+Math.round(8*settle),gy,gx<sx?-1:1);
-  near[2]=Math.round(near[2]*(1-settle)+(shoulderX+6)*settle);
-  near[3]=Math.round(near[3]*(1-settle)+47*settle);
-  near[3]=Math.min(48,near[3]);near[5]=Math.min(46,near[5]);
-  if(settle>.75){
-    // Foreshortened sleeve lying on the mat, with its seam below the neck.
-    const cx=near[0],cy=near[1];
-    segment(cx,cy,near[4],near[5],8,ink);
-    segment(cx,cy,near[4],near[5],6,id?p.t:p.s);
-    oval(cx,cy,5,4,ink);oval(cx,cy,4,3,id?p.h:p.t);
-    r(cx-2,cy-2,4,1,id?p.w:p.f);
-    if(id)sprite(cx+3,cy-2,['WhhW','hWWh','WhhW'],p);
-  }else arm(...near,p,false);
-  glove(near[4],near[5],id);
+  if(sec>.24){
+    // The far wrist is visible just above the torso, never a detached fist.
+    const wristX=fx-5,wristY=fy+3;
+    segment(wristX,wristY,fx-1,fy+1,6,ink);
+    segment(wristX,wristY,fx-1,fy+1,4,id?p.h:p.s);
+    r(wristX,wristY-1,2,4,p.W);
+  }
+  glove(fx,fy,id,true);
+  // A single unbroken silhouette connects the planted glove to the
+  // shoulder. Avoid drawing a second round cuff over a bent elbow.
+  const cx=sx-3+Math.round(6*settle),cy=sy+3;
+  const elbowX=Math.round((cx+gx)*.5)-Math.round((1-settle)*2);
+  const elbowY=Math.min(48,Math.round((cy+gy)*.5)+1);
+  for(const [w,c] of [[8,ink],[6,p.s],[4,p.t]]){
+    segment(cx,cy,elbowX,elbowY,w,c);
+    segment(elbowX,elbowY,gx,gy,w,c);
+  }
+  oval(cx,cy,4,4,ink);oval(cx,cy,3,3,p.t);
+  line(cx-1,cy-2,elbowX,elbowY-2,id?p.h:p.f,2);
+  glove(gx,gy,id);
 }
 
