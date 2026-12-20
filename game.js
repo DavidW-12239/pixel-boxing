@@ -40,7 +40,7 @@ function resetRound(fresh){
   round=fresh?1:round+1;
   timer=60;freeze=shake=0;win=null;effects=[];
   red=boxer(0,fresh?0:red.wins);blue=boxer(1,fresh?0:blue.wins);
-  brain={wait:.2,walk:0,guard:0,rest:0,seen:null,counter:0,last:null,repeat:0};
+  brain={wait:.2,walk:0,guard:0,rest:0,seen:null,counter:0,pursue:0,follow:0,anticipate:0,last:null,repeat:0};
   buffer=null;
 }
 function change(next){
@@ -205,40 +205,60 @@ function playerInput(dt){
   bindings.get('KeyK').classList.toggle('held',held.has('KeyK')||!!red.move?.heavy||red.charge>0);
   return Number(held.has('KeyD'))-Number(held.has('KeyA'));
 }
+// React to completed punches and visible wind-ups, never to mouse/keyboard events.
 function cpu(dt){
   const f=blue,gap=f.x-red.x,d=brain;
-  d.wait-=dt;d.guard-=dt;d.rest-=dt;d.counter-=dt;
+  for(const key of ['wait','guard','rest','counter','pursue','follow','anticipate'])d[key]-=dt;
   f.block=false;
   if(!free(f))return 0;
+  const tired=red.energy<17;
+  const jabHabit=d.repeat>=2&&d.last===false;
   if(d.counter>0&&gap<95&&f.energy>=11){
     if(act(f,'KeyJ')){
-      f.move.wind=.12;f.move.counter=true;f.move.back=.12;d.counter=0;d.wait=.48;d.rest=.76;d.guard=0;
+      f.move.wind=.12;f.move.counter=true;f.move.back=.12;
+      d.counter=0;d.wait=.48;d.rest=.76;d.guard=0;
       return 0;
     }
   }
-  if(red.move?.heavy&&red.move.elapsed>.16&&d.seen!==red.move&&gap<125){
+  // Vary the answer to a visible wind-up. A slip commits to a short pursuit.
+  if(red.move?.heavy&&!red.move.spent&&red.move.elapsed>.17&&d.seen!==red.move&&gap<115){
     d.seen=red.move;
     const roll=Math.random();
-    if(roll<.16&&act(f,'Space'))return 0;
-    if(roll<.47)d.guard=.32;
+    if(roll<.18&&f.energy>=33&&act(f,'Space')){
+      d.pursue=.65;d.guard=0;return 0;
+    }
+    if(roll<(d.last&&d.repeat>=2 ? .67 : .51)&&f.energy>=16)d.guard=.29;
   }
+  if(d.pursue>0&&d.guard<=0&&f.energy>=11){
+    if(gap>93)return -1;
+    d.pursue=0;
+    act(f,'KeyJ');d.rest=.59;d.wait=.40;
+    return 0;
+  }
+  if(d.follow>0&&gap<94&&d.guard<=0&&f.energy>=11){
+    d.follow=0;
+    act(f,'KeyJ');f.move.followUp=true;d.wait=.46;d.rest=.66;
+    return 0;
+  }
+  // Guard the expected return punch after a missed or blocked combination.
+  if(d.anticipate>0&&gap<110&&f.energy>=9)d.guard=Math.max(d.guard,d.anticipate);
   if(d.wait<=0){
-    d.wait=.11+Math.random()*.12;
+    d.wait=.105+Math.random()*.105;
     d.walk=0;
     if(f.energy<11){d.rest=.25;d.guard=0}
     if(d.rest>0)d.walk=gap<104&&f.energy<15?1:0;
-    else if(gap>92)d.walk=-1;
+    else if(gap>93)d.walk=-1;
     else if(d.guard<=0){
       const roll=Math.random();
-      if(d.repeat>=3&&!d.last&&red.energy<15&&roll<.68){
+      if(jabHabit&&tired&&roll<.68){
         if(act(f,'KeyJ')){d.wait=.46;d.rest=.5}
-      }else if(roll<.16){d.guard=.26;d.wait=.26}
-      else if(roll<.28&&f.x<455){d.walk=1;d.wait=.23}
+      }else if(roll<(jabHabit ? .18 : .16)){d.guard=.23;d.wait=.23}
+      else if(roll<(jabHabit ? .29 : .27)&&f.x<455){d.walk=1;d.wait=.20}
       else{
-        const power=f.energy>=26&&(Math.random()<.43||red.block||gap>90);
+        const power=f.energy>=26&&(Math.random()<(jabHabit ? .38 : .41)||red.block||gap>91);
         if(act(f,power?'KeyK':'KeyJ')){
-          d.rest=(power?.83:.46)+Math.random()*.33;
-          d.wait=d.rest-.18;
+          d.rest=(power ? .83 : .46)+Math.random()*.30;
+          d.wait=d.rest-.16;
         }
       }
     }
@@ -296,6 +316,15 @@ function connect(attacker,defender){
   if(m.elapsed<m.wind)return;
   m.spent=true;
   const heavy=m.heavy;
+  if(attacker.id&&!m.counter){
+    const habit=brain.repeat>=2&&brain.last===false;
+    const recovery=m.back+.065;
+    if(!heavy&&!m.followUp&&attacker.energy>=25&&Math.random()<(red.block ? .57 : .12)){
+      brain.follow=recovery+.15;
+    }else if(phaseTime>1&&gap<=105&&Math.random()<(red.block ? .38 : habit ? .12 : .06)){
+      brain.anticipate=recovery+.17;
+    }
+  }
   if(defender.slip>.05&&gap<129){
     noise(.13,1200,.5);flash(defender.x,118,'DODGE','#abfaff');return;
   }
@@ -329,7 +358,13 @@ function connect(attacker,defender){
     defender.move=null;defender.block=false;defender.combo=0;
     attacker.combo++;attacker.comboTime=.96;
     if(attacker.combo>1)flash(attacker.x,103,attacker.combo+' HIT','#ffde52');
-    if(defender.id){brain.wait=.04;brain.rest=0;if(defender.energy>10&&Math.random()<(brain.repeat>=2?.9:.31))brain.guard=defender.stun+(brain.repeat>=3&&!heavy?.46:.38)}
+    if(defender.id){
+      brain.wait=.04;
+      brain.rest=brain.follow=brain.anticipate=brain.pursue=0;
+      if(defender.energy>10&&Math.random()<(brain.repeat>=2 ? .9 : .31)){
+        brain.guard=defender.stun+(brain.repeat>=3&&!heavy ? .46 : .38);
+      }
+    }
     tone(heavy?143:214,40,.16,.3,'triangle');noise(heavy?.19:.12,heavy?1850:2900,1.15);
   }
   defender.push=attacker.dir*(blocked?74:heavy?396:168);

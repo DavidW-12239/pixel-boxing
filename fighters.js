@@ -456,7 +456,14 @@ function knockdown(f,p){
   const id=f.id,sec=f.fall;
   const [,hx,hy,sx,sy,headX,y,angle,gx,gy,fx,fy,bx,by,ax,ay]=floorPose(sec);
   const x=headX-Math.round(Math.max(0,Math.min(1,(sec-.22)/.25))*3);
+  const chestY=Math.min(42,sy);
   const roll=Math.atan2(sx-hx,hy-sy);
+  // The shirt is drawn about (sx, chestY). Rotate the two shoulder
+  // sockets with that same pivot, including when the chest hits the mat.
+  const shoulderDX=Math.round(5*Math.cos(roll));
+  const shoulderDY=Math.round(5*Math.sin(roll));
+  const cx=sx-shoulderDX,cy=chestY-shoulderDY;
+  const farX=sx+shoulderDX,farY=chestY+shoulderDY;
   const settle=Math.min(1,Math.max(0,(sec-.30)/.26));
   const joint=(part,cx,cy,a,paint)=>turn('down-'+id+part,cx,cy,a,paint);
   // Long hair fans out onto the canvas as her torso descends.
@@ -488,30 +495,28 @@ function knockdown(f,p){
   }
   foot(ax,ay,true);foot(bx,by,false);
   // The far elbow stays behind the torso, its glove folds over the ribs.
-  segment(sx+3,sy,fx,fy,8,ink);
-  segment(sx+3,sy,fx,fy,6,id?p.s:p.t);
+  const ex=Math.round((farX+fx)*.5),ey=Math.min(farY,fy)+1;
+  for(const [w,c] of [[8,ink],[6,p.s],[4,p.t]]){
+    segment(farX,farY,ex,ey,w,c);
+    segment(ex,ey,fx,fy,w,c);
+  }
   joint('hips',hx,Math.min(hy,42),roll,()=>{g.translate(0,-36);shorts(id,p,0,0)});
   if(settle>.2){
     const cx=sx-6,cy=sy-2;
     segment(cx,cy,sx,cy,7,ink);
     segment(cx,cy,sx,cy,5,id?'#ffe0cb':p.t);
   }
-  joint('chest',sx,Math.min(42,sy),roll,()=>{g.translate(0,-25);shirt(id,p,0)});
+  joint('chest',sx,chestY,roll,()=>{g.translate(0,-25);shirt(id,p,0)});
   if(id&&settle>.7)sprite(sx-4,sy-6,['.hc.','WchW','WhcW','WhcW','WchW','.ch.'],p);
   joint(sec<.22?'hit':'sleep',x,y,angle*Math.PI/180,()=>{
     g.translate(0,-12);head(id,.45,false,sec<.22?'crush':'out',false);
   });
-  if(sec>.24){
-    // The far wrist is visible just above the torso, never a detached fist.
-    const wristX=fx-5,wristY=fy+3;
-    segment(wristX,wristY,fx-1,fy+1,6,ink);
-    segment(wristX,wristY,fx-1,fy+1,4,id?p.h:p.s);
-    r(wristX,wristY-1,2,4,p.W);
-  }
+  // Keep a visible sleeve bridging the far glove and the upper chest.
+  segment(farX,farY,fx,fy,5,id?p.s:p.t);
+  segment(farX,farY-1,fx,fy-1,3,id?p.t:p.f);
   glove(fx,fy,id,true);
   // A single unbroken silhouette connects the planted glove to the
   // shoulder. Avoid drawing a second round cuff over a bent elbow.
-  const cx=sx-3+Math.round(6*settle),cy=sy+3;
   const elbowX=Math.round((cx+gx)*.5)-Math.round((1-settle)*2);
   const elbowY=Math.min(48,Math.round((cy+gy)*.5)+1);
   for(const [w,c] of [[8,ink],[6,p.s],[4,p.t]]){
@@ -520,6 +525,9 @@ function knockdown(f,p){
   }
   oval(cx,cy,4,4,ink);oval(cx,cy,3,3,p.t);
   line(cx-1,cy-2,elbowX,elbowY-2,id?p.h:p.f,2);
+  if(id){
+    sprite(cx-3,cy-4,['..whhw.','.wWwwh.','whhh...'],p);
+    r(cx-2,cy,2,1,p.w);
+  }
   glove(gx,gy,id);
 }
-
