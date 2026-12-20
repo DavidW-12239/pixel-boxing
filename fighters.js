@@ -72,7 +72,7 @@ function mofuHead(blink,hurt,attack,t){
     sprite(4,14,['.###','.Wa#','.Wa#','.AAk'],mofu);
   }
   if(hurt||attack)sprite(1,19,['###','#c#'],mofu);
-  else sprite(0,19,['.k.k.','..k..'],mofu);
+  else r(1,19,3,1,mofu.k);
 }
 function mofuBack(t,bob,lean){
   g.save();g.translate(Math.round(lean*.66),bob);
