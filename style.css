@@ -26,20 +26,15 @@ nav svg{width:1.8cqw;fill:currentColor}
 #actions .gold:active{transform:translateY(.25cqw)}
 .gold i{width:1.45cqw;height:1.85cqw;background:#26172d;clip-path:polygon(0 0,25% 0,25% 12%,50% 12%,50% 25%,75% 25%,75% 37%,100% 37%,100% 63%,75% 63%,75% 75%,50% 75%,50% 88%,25% 88%,25% 100%,0 100%)}
 .gold svg{width:1.86cqw;fill:#754117}
-footer{height:6.4cqw;justify-content:center;gap:3.45cqw;color:#d3d3e9;font-size:1.32cqw;padding-top:.65cqw}
+footer{height:6.4cqw;justify-content:center;gap:2.75cqw;color:#d3d3e9;font-size:1.32cqw;padding-top:.65cqw}
 footer div{gap:.47cqw}
 footer button{width:2.48cqw;height:2.38cqw;font:bold 1.39cqw/1 Consolas,monospace;padding-bottom:.16cqw;color:#fff}
+footer button.mouse{width:auto;padding-inline:.68cqw;font:bold 1.1cqw "Microsoft YaHei",system-ui,sans-serif}
 footer button:last-child{margin-right:.28cqw}
 footer button[data-key=Space]{width:6.05cqw;font-size:1.17cqw;letter-spacing:.085cqw}
 footer button.held,footer button:active{color:#21142b;background:#ffd958;box-shadow:0 .15cqw #080914;border-color:#fff2a8;transform:translateY(.13cqw)}
 [hidden]{display:none!important}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-@media(pointer:coarse), (max-width:760px){
- #cabinet{width:min(97vw,137dvh)}
- header,footer{height:9cqw}nav button,footer button{width:5.2cqw;height:4.9cqw;font-size:2.25cqw}
- nav svg{width:2.5cqw}footer{gap:2.3cqw;font-size:1.95cqw}footer button[data-key=Space]{width:9cqw;font-size:1.75cqw}
-}
-
 nav button:disabled{opacity:.45;cursor:default}
 @media(pointer:coarse), (max-width:760px){
   #cabinet{width:min(97vw,131dvh)}
@@ -52,7 +47,7 @@ nav button:disabled{opacity:.45;cursor:default}
   footer div{font-size:0;gap:0}
   footer div:first-child{gap:1.4cqw;margin-right:auto}
   footer div:last-child{display:none}
-  footer div button,footer div button[data-key=Space]{font-size:0;width:13.5cqw;height:8cqw;border-radius:1cqw;box-shadow:inset 0 -.6cqw #17172a,0 .3cqw #050510;letter-spacing:0;margin:0}
+  footer div button,footer div button.mouse,footer div button[data-key=Space]{font-size:0;width:13.5cqw;height:8cqw;border-radius:1cqw;box-shadow:inset 0 -.6cqw #17172a,0 .3cqw #050510;letter-spacing:0;margin:0}
   footer button:after{content:attr(data-touch);font:bold 2.7cqw "Microsoft YaHei",system-ui,sans-serif}
   footer div:nth-child(2) button,footer div:nth-child(3) button{background-color:#822938;border-color:#ef5e59}
   footer div:nth-child(4) button,footer div:nth-child(5) button{background-color:#243b79;border-color:#4d7bda}
@@ -69,7 +64,7 @@ nav button:disabled{opacity:.45;cursor:default}
   #actions button{height:9cqw;font-size:3.8cqw}
   footer{height:auto;display:grid;grid-template-columns:1fr 1fr;gap:2.6cqw;margin-top:4cqw}
   footer div:first-child{grid-column:span 2;gap:2.6cqw;width:100%}
-  footer div button,footer div button[data-key=Space]{flex:1;height:13cqw;border-radius:2cqw}
+  footer div button,footer div button.mouse,footer div button[data-key=Space]{flex:1;height:13cqw;border-radius:2cqw}
   footer div button:after{font-size:4.4cqw}
 }
 body.lost{background:black}

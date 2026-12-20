@@ -1,14 +1,15 @@
 
-const portraits=[0,1].map(id=>bitmap(38,38,()=>{
+const portraits=[0,1].map(id=>Object.fromEntries(['','flinch','crush','recover','out'].map(face=>[face,bitmap(38,38,()=>{
   let p=kits[id];r(0,0,38,38,p.d);
   for(let i=0;i<38;i++)r(i,0,1,37-i,p.m);
   for(let i=0;i<5;i++)line(-10+10*i,0,-1+10*i,16,p.c,3);
   g.translate(id?15:16,id?-11:-10);g.scale(2,2);
-  head(id,0,false,false,false);
+  head(id,0,false,face,false);
   glove(id?12:10,26,id,true);
   glove(id?-8:-6,26,id);
-}));
-Object.assign(letters,{o:[0,0,14,27,27,27,14],f:[7,12,12,31,12,12,12],u:[0,0,27,27,27,27,15]});
+})])));
+Object.assign(letters,{r:[0,0,27,31,24,24,24],m:[0,0,26,31,21,21,21],o:[0,0,14,27,27,27,14],f:[7,12,12,31,12,12,12],u:[0,0,27,27,27,27,15]});
+logo();
 function mofuName(x,y){
   g.save();
   g.font='900 16px "Microsoft YaHei", "PingFang SC", sans-serif';
@@ -23,7 +24,7 @@ function bars(f){
   g.save();
   if(id){g.translate(544,0);g.scale(-1,1)}
   const p=kits[id];
-  r(13,12,44,46,ink);r(15,14,40,40,p.h);g.drawImage(portraits[id],16,15);
+  r(13,12,44,46,ink);r(15,14,40,40,p.h);g.drawImage(portraits[id][reaction(f)],16,15);
   r(14,55,42,1,p.d);
   // Sloped ends follow the health and stamina meters.
   poly(ink,55,26,241,26,233,44,55,44);
@@ -47,7 +48,7 @@ function bars(f){
   }
   g.restore();
   if(id)mofuName(402,9);
-  else words('KAI',62,9,2,paper,2,'left',0,'#fff2d6');
+  else words('rrm',62,5,2,paper,2,'left',0,'#fff2d6');
 }
 function hud(a,b,timer,round,ready){
   bars(a);bars(b);

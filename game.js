@@ -3,6 +3,8 @@ const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 const held=new Set(), bindings=new Map(Array.from(document.querySelectorAll('[data-key]'),el=>[el.dataset.key,el]));
 let time=0,stage,phaseTime,round,timer,paused=false,red,blue,brain,win,freeze,shake,effects,buffer;
 let audio,soundOn=true;
+const HOLD_MS=250;
+let mouseDownAt=null,mouseGuard=false;
 
 function wakeAudio(){
   if(!soundOn || !window.AudioContext)return;
@@ -32,7 +34,7 @@ function bell(){
 }
 function boxer(id,wins=0){
   return {id,wins,x:id?391:153,v:0,walk:0,dir:id?-1:1,hp:100,trail:100,energy:100,
-    stun:0,slip:0,slipWait:0,regen:0,push:0,block:false,move:null,combo:0,comboTime:0,fall:0,low:0};
+    charge:0,brace:0,tuck:0,stunTime:0,bigHit:false,stun:0,slip:0,slipWait:0,regen:0,push:0,block:false,move:null,combo:0,comboTime:0,fall:0,low:0};
 }
 function resetRound(fresh){
   round=fresh?1:round+1;
@@ -43,6 +45,7 @@ function resetRound(fresh){
 }
 function change(next){
   stage=next;phaseTime=0;
+  if(next==='end')clearKeys();
   const text={ready:'开始对战',intro:'第 '+round+' 回合',fight:'对战中',end:win===null?'平局':win===red?'红方胜':'蓝方胜',result:win===red?'你赢了':'你被犬绒Mofu打败了，你才是沙包'};
   $('message').textContent=text[next];
   controls();
@@ -69,6 +72,7 @@ function mainAction(){
 }
 function clearKeys(){
   held.clear();buffer=null;
+  mouseGuard=false;cancelCharge();
   for(let b of bindings.values())b.classList.remove('held');
 }
 function togglePause(){
@@ -97,6 +101,7 @@ $('sound').onclick=toggleSound;$('screen').onclick=toggleScreen;
 $('pause').onclick=togglePause;$('start').onclick=mainAction;$('restart').onclick=begin;
 function press(key){
   if(key==='KeyR'){begin();return}
+  if(key==='Space')cancelCharge();
   if(paused||stage==='result')return;
   held.add(key);
   bindings.get(key)?.classList.add('held');
@@ -105,6 +110,46 @@ function press(key){
 function release(key){
   held.delete(key);bindings.get(key)?.classList.remove('held');
 }
+function cancelCharge(){
+  mouseDownAt=null;red.charge=0;
+  if(!held.has('KeyK'))bindings.get('KeyK').classList.remove('held');
+  if(!held.has('KeyJ'))bindings.get('KeyJ').classList.remove('held');
+}
+function finishCharge(heavy){
+  const woundUp=red.charge>.5;
+  cancelCharge();
+  buffer={key:heavy?'KeyK':'KeyJ',left:.145,woundUp:heavy&&woundUp};
+}
+function pollCharge(){
+  if(mouseDownAt===null)return;
+  const elapsed=performance.now()-mouseDownAt;
+  red.charge=free(red)?clamp((elapsed-65)/(HOLD_MS-65),0,1):0;
+  if(elapsed>=HOLD_MS)finishCharge(true);
+}
+// Mouse down/up handles both buttons even when the second button is
+// pressed before the first is released. Releasing outside the ring is safe.
+screenCanvas.addEventListener('mousedown',e=>{
+  if(paused||stage!=='fight'||(e.button!==0&&e.button!==2))return;
+  e.preventDefault();
+  if(e.button===2){
+    cancelCharge();mouseGuard=true;
+    bindings.get('KeyL').classList.add('held');
+  }else if(!mouseGuard){
+    mouseDownAt=performance.now();
+    bindings.get('KeyJ').classList.add('held');
+  }
+});
+window.addEventListener('mouseup',e=>{
+  if(e.button===2){
+    mouseGuard=false;
+    if(!held.has('KeyL'))bindings.get('KeyL').classList.remove('held');
+  }
+  if(e.button===0){
+    if(!held.has('KeyJ'))bindings.get('KeyJ').classList.remove('held');
+    if(mouseDownAt!==null)finishCharge(performance.now()-mouseDownAt>=HOLD_MS);
+  }
+});
+screenCanvas.addEventListener('contextmenu',e=>e.preventDefault());
 const shortcuts={KeyM:toggleSound,KeyF:toggleScreen,Escape:togglePause,KeyP:togglePause,Enter:mainAction};
 const mapKey=key=>({ArrowLeft:'KeyA',ArrowRight:'KeyD'})[key]||key;
 window.addEventListener('keydown',e=>{
@@ -148,10 +193,16 @@ function act(f,key){
   return true;
 }
 function playerInput(dt){
+  pollCharge();
   if(buffer){
-    if(act(red,buffer.key)||(buffer.left-=dt)<=0)buffer=null;
+    if(act(red,buffer.key)){
+      if(buffer.woundUp)red.move.elapsed=.145;
+      buffer=null;
+    }else if((buffer.left-=dt)<=0)buffer=null;
   }
-  red.block=free(red)&&held.has('KeyL');
+  red.block=free(red)&&(mouseGuard||held.has('KeyL'));
+  bindings.get('KeyJ').classList.toggle('held',held.has('KeyJ')||!!red.move&&!red.move.heavy||mouseDownAt!==null&&!red.charge);
+  bindings.get('KeyK').classList.toggle('held',held.has('KeyK')||!!red.move?.heavy||red.charge>0);
   return Number(held.has('KeyD'))-Number(held.has('KeyA'));
 }
 function cpu(dt){
@@ -159,7 +210,7 @@ function cpu(dt){
   d.wait-=dt;d.guard-=dt;d.rest-=dt;d.counter-=dt;
   f.block=false;
   if(!free(f))return 0;
-  if(d.counter>0&&gap<104&&f.energy>=11){
+  if(d.counter>0&&gap<95&&f.energy>=11){
     if(act(f,'KeyJ')){
       f.move.wind=.12;f.move.counter=true;f.move.back=.12;d.counter=0;d.wait=.48;d.rest=.76;d.guard=0;
       return 0;
@@ -176,7 +227,7 @@ function cpu(dt){
     d.walk=0;
     if(f.energy<11){d.rest=.25;d.guard=0}
     if(d.rest>0)d.walk=gap<104&&f.energy<15?1:0;
-    else if(gap>101)d.walk=-1;
+    else if(gap>92)d.walk=-1;
     else if(d.guard<=0){
       const roll=Math.random();
       if(d.repeat>=3&&!d.last&&red.energy<15&&roll<.68){
@@ -184,7 +235,7 @@ function cpu(dt){
       }else if(roll<.16){d.guard=.26;d.wait=.26}
       else if(roll<.28&&f.x<455){d.walk=1;d.wait=.23}
       else{
-        const power=f.energy>=26&&(Math.random()<.43||red.block||gap>97);
+        const power=f.energy>=26&&(Math.random()<.43||red.block||gap>90);
         if(act(f,power?'KeyK':'KeyJ')){
           d.rest=(power?.83:.46)+Math.random()*.33;
           d.wait=d.rest-.18;
@@ -196,7 +247,7 @@ function cpu(dt){
   return d.walk;
 }
 function updateBoxer(f,dir,dt){
-  for(let k of ['stun','slip','slipWait','regen','comboTime','low'])f[k]=Math.max(0,f[k]-dt);
+  for(let k of ['stun','brace','slip','slipWait','regen','comboTime','low'])f[k]=Math.max(0,f[k]-dt);
   if(!f.comboTime)f.combo=0;
   if(!f.regen&&!f.move)f.energy=Math.min(100,f.energy+dt*(f.block?17:28));
   f.v=free(f)?dir*(f.block?41:f.id?85:118):0;
@@ -205,7 +256,9 @@ function updateBoxer(f,dir,dt){
   if(f.move){
     let m=f.move;
     m.elapsed+=dt;
-    if(m.elapsed>=m.wind-.1&&m.elapsed<m.wind)f.v=f.dir*(m.heavy?134:60);
+    // The step closes distance, never the length of the arm.
+    if(m.elapsed>=m.wind-.1&&m.elapsed<m.wind)
+      f.v=f.dir*(m.heavy?222:155);
     if(m.elapsed>=m.wind+m.back+.065)f.move=null;
   }
   f.x+=(f.v+f.push)*dt;
@@ -213,10 +266,11 @@ function updateBoxer(f,dir,dt){
 }
 function separate(){
   red.x=Math.max(62,red.x);blue.x=Math.min(482,blue.x);
-  if(blue.x-red.x<75){
-    red.x=clamp((red.x+blue.x-75)*.5,62,407);
-    blue.x=red.x+75;
+  if(blue.x-red.x<72){
+    red.x=clamp((red.x+blue.x-72)*.5,62,410);
+    blue.x=red.x+72;
   }
+  red.tuck=blue.tuck=clamp((89-(blue.x-red.x))/4,0,5);
 }
 function flash(x,y,str,color){
   effects.push({type:'word',x,y,str,color,age:0,life:.52});
@@ -228,20 +282,24 @@ function sparks(x,y,blocked,power){
     effects.push({type:'spark',x,y,dx:v*Math.cos(a),dy:v*Math.sin(a),
       color:colors[i%colors.length],age:0,life:.13+Math.random()*.17});
   }
-  effects.push({type:'burst',x,y,power,blocked,age:0,life:.129});
+  effects.push({type:'burst',x,y,power,blocked,age:0,life:.082});
 }
 function connect(attacker,defender){
   const m=attacker.move;
   if(!m||m.spent)return;
   const gap=blue.x-red.x;
-  m.shorten=clamp((100-gap)/2,0,12);
+  // Stop on the outside of raised gloves, not at the defender's face.
+  m.guarded=defender.block&&defender.energy>=(m.heavy?16:6);
+  const reach=m.heavy?27:25;
+  const contact=gap/2-(m.guarded?22:15);
+  m.shorten=clamp(reach-contact,0,reach-14);
   if(m.elapsed<m.wind)return;
   m.spent=true;
   const heavy=m.heavy;
   if(defender.slip>.05&&gap<129){
     noise(.13,1200,.5);flash(defender.x,118,'DODGE','#abfaff');return;
   }
-  if(gap>(heavy?103:98)){noise(.13,1200,.44);return}
+  if(gap>(heavy?85:80)){noise(.13,1200,.44);return}
   const cost=heavy?16:6,blocked=defender.block&&defender.energy>=cost;
   if(defender.block){
     defender.energy=Math.max(0,defender.energy-cost);defender.regen=.26;
@@ -251,6 +309,7 @@ function connect(attacker,defender){
     brain.last=heavy;
   }
   if(blocked){
+    defender.brace=.12;
     attacker.regen=.58;
     attacker.energy=Math.max(0,attacker.energy-5);
     if(defender.id&&Math.random()<(brain.repeat>2?.96:.75))brain.counter=.17;
@@ -258,7 +317,9 @@ function connect(attacker,defender){
     tone(340,120,.095,.09,'triangle');noise(.1,3500,.68);
   }else{
     if(defender.block)flash(defender.x,113,'BREAK!','#ffbd46');
-    defender.stun=defender.block?.55:heavy?.34:.189;
+    defender.stunTime=defender.stun=defender.block?.55:heavy?.34:.189;
+    defender.bigHit=heavy||defender.block;
+    if(!defender.id&&mouseDownAt!==null)cancelCharge();
     const damage=heavy?18:m.counter?13:attacker.energy<12?6:8;
     defender.hp=Math.max(0,defender.hp-damage);
     if(defender.move&&!defender.move.spent){
@@ -273,7 +334,7 @@ function connect(attacker,defender){
   }
   defender.push=attacker.dir*(blocked?74:heavy?396:168);
   freeze=blocked?.032:heavy?.09:.056;shake=blocked?1:heavy?4:2;
-  sparks(defender.x-attacker.dir*(blocked?28:16),166,blocked,heavy);
+  sparks(defender.x-attacker.dir*(blocked?30:19),168,blocked,heavy);
 }
 
 function conclude(){
@@ -281,7 +342,7 @@ function conclude(){
   if(win)win.wins++;
   for(const f of [red,blue]){
     f.move=null;f.block=false;f.slip=0;f.stun=0;f.v=0;
-    if(!f.hp){f.fall=.001;f.x=clamp(f.x,90,454)}
+    if(!f.hp){f.fall=.001;f.bigHit=true;f.fallX=f.x}
   }
   effects=effects.filter(e=>e.type!=='word');change('end');
   if(timer===0)bell();else tone(158,42,.57,.22,'sawtooth');
@@ -294,7 +355,21 @@ function step(dt){
   shake=Math.max(0,shake-34*dt);
   for(let f of [red,blue]){
     f.trail=Math.max(f.hp,f.trail-dt*38);
-    if(f.fall)f.fall+=dt;
+    if(f.fall){
+      const prev=f.fall;
+      f.fall+=dt;
+      const slide=clamp((f.fall-.09)/.46,0,1);
+      f.x=f.fallX+(clamp(f.fallX-7*f.dir,94,450)-f.fallX)*slide;
+      if(prev<.55&&f.fall>=.55){
+        tone(98,39,.22,.24,'triangle');noise(.155,840,.73);shake=1.7;
+        for(let i=0;i<12;i++){
+          const dir=i%2?1:-1;
+          effects.push({type:'spark',x:f.x+dir*22-f.dir*15,y:234,
+            dx:dir*(45+Math.random()*70),dy:-16-Math.random()*39,
+            age:0,life:.14+Math.random()*.09,color:'#dac7be'});
+        }
+      }
+    }
   }
   effects=effects.filter(e=>(e.age+=dt)<e.life);
   if(stage==='intro'){
@@ -335,7 +410,7 @@ function effectsLayer(){
         }
         poly(c,...points);
       };
-      const size=(1-u)*(e.power?37:25);
+      const size=(1-u)*(e.power?21:14);
       star(size,e.blocked?'#5ac7ff':'#ff8730');star(size*.77,e.blocked?'#c5ffff':'#ffe23e');star(size*.49,'#fff');
     }
   }
@@ -350,8 +425,13 @@ function paint(){
   drawWorld(time);
   for(let f of [red,blue]){
     const x=Math.round(f.x);
-    oval(x,234,f.fall?68:43,6,'#21183fb0');oval(x,234,31,4,'#1e173ec9');
+    const down=clamp((f.fall-.16)/.4,0,1);
+    oval(x-f.dir*15*down,234,Math.round(43+25*down),6,'#21183fb0');
+    oval(x-f.dir*16*down,234,Math.round(31+29*down),4,'#1e173ec9');
     if(f.slip>.06)for(let i=0;i<4;i++)r(x+(f.dir===1?29:-58),162+i*15,29-i*4,1,'#fff6cda0');
+    if(f.charge>0){
+      r(x-15,113,30,5,ink);r(x-14,114,28*f.charge,3,'#ffdd56');
+    }
     if(f.move?.heavy&&!f.move.spent&&f.move.elapsed>.11){
       const a=Math.round(f.move.elapsed*20)%3;
       for(let j=-1;j<=1;j++)
@@ -368,15 +448,15 @@ function paint(){
   if(stage==='fight'&&phaseTime<.45)words('FIGHT!',272,87,5,'#fff065',3,'center',1,'#ff982b');
   if(stage==='end'){
     const title=timer===0?'TIME UP':'K.O.';
-    words(title,272,78,5,'#fff57c',3,'center',1,'#ff9c2d');
-    if(win===blue){mofuName(205,125);words('WINS',293,125,2,paper,2,'left')}
-    else words(win?'KAI WINS':'DRAW',272,125,2,paper,2);
+    words(title,272,68,5,'#fff57c',3,'center',1,'#ff9c2d');
+    if(win===blue){mofuName(205,113);words('WINS',293,113,2,paper,2,'left')}
+    else words(win?'rrm WINS':'DRAW',272,113,2,paper,2);
   }
   if(stage==='result'||paused){
     r(0,0,544,288,'#0e0b29a6');
     words(paused?'PAUSE':'YOU WIN!',272,96,5,'#fff594',3,'center',.75,'#ffac38');
     if(stage!=='ready'){
-      words('KAI',221,149,2,'#ff695e',2,'right');
+      words('rrm',221,149,2,'#ff695e',2,'right');
       words(red.wins+' - '+blue.wins,272,145,3,paper,2);
       mofuName(319,149);
     }

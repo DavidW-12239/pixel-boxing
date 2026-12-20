@@ -83,11 +83,16 @@ function logo(){
   '...#rrrrrrrrrrrrrrrdd#','...#rrrrrrrrrrrdrrdd#','...#drrrrrrddrrddddd#','...#ddrrrdrrrddddd##',
   '..#rrddddrrrdddd##','.#hhrrrrdddddd##','#rhhrrrrrrdd##','#drrrhhrrrdd#','.#ddrrrrrdd#','..##dddrrdd#',
   '....##dddd#','......####'],{'#':'#0b0917',h:'#ff875b',w:'#fff9ce',p:'#ffd398',r:'#ff393c',d:'#b71839'});
-  words('PIXEL',26,3,2,'#fffaff',1,'left',.52,'#d4d5ee');
-  words('BOXING',91,3,2,'#ffeb69',1,'left',.52,'#ffb12c');
+  g.save();
+  g.translate(27,0);g.transform(1,0,-.13,1,3,0);
+  g.font='900 19px "Microsoft YaHei", "PingFang SC", sans-serif';
+  g.lineWidth=2;g.strokeStyle=ink;g.strokeText('殴打犬绒',0,18);
+  g.fillStyle='#fff9ef';g.fillText('殴打犬绒',0,18);
+  g.restore();
+  words('Mofu',108,4,2,'#ffeb69',1,'left',.5,'#ffb12c');
   g=ctx;
 }
-logo();
+
 
 const skyline=bitmap(544,288,()=>{
   let rnd=randomSource(363),int=n=>Math.floor(rnd(n));
